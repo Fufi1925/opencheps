@@ -58,8 +58,8 @@ public class FloatingPanel {
         toggleBtn.setOnClickListener(v -> {
             paused = !paused;
             toggleBtn.setImageResource(paused
-                    ? android.R.drawable.ic_media_play
-                    : android.R.drawable.ic_media_pause);
+                    ? R.drawable.ic_play_clean
+                    : R.drawable.ic_pause_clean);
             if (listener != null) listener.onPauseToggle(paused);
         });
         stopBtn.setOnClickListener(v -> {
@@ -101,8 +101,8 @@ public class FloatingPanel {
                         float dist = (float) Math.hypot(e.getRawX() - dx, e.getRawY() - dy);
                         if (dist > 16) {
                             dragging = true;
-                            lp.x = sx + (int) (e.getRawX() - dx);
-                            lp.y = sy + (int) (e.getRawY() - dy);
+                            lp.x = Math.max(0, Math.min(Math.max(0, screenW - root.getWidth()), sx + (int) (e.getRawX() - dx)));
+                            lp.y = Math.max(0, Math.min(Math.max(0, screenH - root.getHeight()), sy + (int) (e.getRawY() - dy)));
                             try { wm.updateViewLayout(root, lp); } catch (Exception ignored) {}
                             return true;
                         }
@@ -132,14 +132,14 @@ public class FloatingPanel {
         sideWhiteTv.post(() -> {
             if (userSide == Side.WHITE) {
                 sideWhiteTv.setBackgroundResource(R.drawable.pill_white);
-                sideWhiteTv.setTextColor(0xFF000000);
+                sideWhiteTv.setTextColor(0xFF10291F);
                 sideBlackTv.setBackgroundResource(R.drawable.pill_unselected);
-                sideBlackTv.setTextColor(0xFFCCCCCC);
+                sideBlackTv.setTextColor(0xFFA9C6B4);
             } else {
                 sideBlackTv.setBackgroundResource(R.drawable.pill_black);
-                sideBlackTv.setTextColor(0xFFFFFFFF);
+                sideBlackTv.setTextColor(0xFF10291F);
                 sideWhiteTv.setBackgroundResource(R.drawable.pill_unselected);
-                sideWhiteTv.setTextColor(0xFFCCCCCC);
+                sideWhiteTv.setTextColor(0xFFA9C6B4);
             }
         });
     }
@@ -169,7 +169,7 @@ public class FloatingPanel {
     }
 
     public void setEval(String s) {
-        if (evalTv != null) evalTv.post(() -> evalTv.setText(s == null ? "" : s));
+        if (evalTv != null) evalTv.post(() -> { evalTv.setText(s == null ? "" : s); evalTv.setVisibility(s == null || s.isEmpty() ? View.GONE : View.VISIBLE); });
     }
 
     public void detach() {

@@ -1,126 +1,59 @@
 package com.opencheps.overlay;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.view.View;
-
-import java.util.ArrayList;
 import java.util.List;
 
-@SuppressLint("ViewConstructor")
 public class ArrowOverlayView extends View {
-
     public static class Arrow {
-        public final float sx, sy, ex, ey;
+        public final float sx, sy, ex, ey, widthPx;
         public final int color;
-        public final float widthPx;
         public final String label;
-        public Arrow(float sx, float sy, float ex, float ey,
-                     int color, float widthPx, String label) {
-            this.sx = sx; this.sy = sy; this.ex = ex; this.ey = ey;
-            this.color = color; this.widthPx = widthPx; this.label = label;
+        public Arrow(float sx,float sy,float ex,float ey,int color,float widthPx,String label) {
+            this.sx=sx; this.sy=sy; this.ex=ex; this.ey=ey; this.color=color; this.widthPx=widthPx; this.label=label;
         }
     }
-
-    private final List<Arrow> arrows = new ArrayList<>();
-    private Rect boardBounds;
-    private int boardFrameColor = 0x6600C853;
-    private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint head   = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint frame  = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint label  = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint labelBg= new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path  headPath = new Path();
-
-    public ArrowOverlayView(Context ctx) {
-        super(ctx);
-        stroke.setStyle(Paint.Style.STROKE);
-        stroke.setStrokeCap(Paint.Cap.ROUND);
-        shadow.setStyle(Paint.Style.STROKE);
-        shadow.setStrokeCap(Paint.Cap.ROUND);
-        shadow.setColor(0x99000000);
-        head.setStyle(Paint.Style.FILL);
-        frame.setStyle(Paint.Style.STROKE);
-        frame.setStrokeWidth(5f);
-        label.setColor(0xFFFFFFFF);
-        label.setTextSize(30f);
-        label.setFakeBoldText(true);
-        labelBg.setStyle(Paint.Style.FILL);
-        labelBg.setColor(0xCC000000);
-    }
-
-    public synchronized void setArrows(List<Arrow> a) {
-        arrows.clear();
-        if (a != null) arrows.addAll(a);
+    private Arrow best;
+    private Rect bounds;
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    public ArrowOverlayView(Context context) { super(context); }
+    public synchronized void setArrows(List<Arrow> arrows) {
+        best = arrows == null || arrows.isEmpty() ? null : arrows.get(0);
         postInvalidate();
     }
-
-    public synchronized void setBoardBounds(Rect r) {
-        boardBounds = r;
-        postInvalidate();
+    public synchronized void setBoardBounds(Rect r) { bounds=r==null?null:new Rect(r); postInvalidate(); }
+    public void setBoardFrameColor(int color) { /* No full-board border in the new design. */ }
+    public synchronized void clearArrowsOnly() { best=null; postInvalidate(); }
+    public synchronized void clearAll() { best=null; bounds=null; postInvalidate(); }
+    private void glow(Canvas c,float x,float y,float w,float h,boolean target) {
+        float unit=Math.min(w,h);
+        float inset=unit*.022f;
+        RectF r=new RectF(x-w/2+inset,y-h/2+inset,x+w/2-inset,y+h/2-inset);
+        float radius=unit*.10f;
+        paint.setStyle(Paint.Style.STROKE);
+        // Keep the bright outline on the cell edge, away from the piece classifier's central crop.
+        paint.setColor(target?0x3034FF81:0x2034FF81);
+        paint.setStrokeWidth(unit*.055f);
+        c.drawRoundRect(r,radius,radius,paint);
+        paint.setColor(target?0xC050FF94:0xA050FF94);
+        paint.setStrokeWidth(unit*.025f);
+        c.drawRoundRect(r,radius,radius,paint);
+        paint.setColor(target?0xFF9AFFB8:0xDD73F6A2);
+        paint.setStrokeWidth(Math.max(1f,unit*.012f));
+        c.drawRoundRect(r,radius,radius,paint);
     }
-
-    public synchronized void setBoardFrameColor(int c) {
-        boardFrameColor = c;
-        postInvalidate();
-    }
-
-    public synchronized void clearArrowsOnly() {
-        arrows.clear();
-        postInvalidate();
-    }
-
-    public synchronized void clearAll() {
-        arrows.clear();
-        boardBounds = null;
-        postInvalidate();
-    }
-
     @Override protected synchronized void onDraw(Canvas c) {
-        int[] location = new int[2];
-        getLocationOnScreen(location);
-        c.save();
-        c.translate(-location[0], -location[1]);
-        if (boardBounds != null) {
-            frame.setColor(boardFrameColor);
-            c.drawRect(boardBounds, frame);
-        }
-        for (Arrow a : arrows) {
-            shadow.setStrokeWidth(a.widthPx + 6f);
-            stroke.setStrokeWidth(a.widthPx);
-            stroke.setColor(a.color);
-            head.setColor(a.color);
-
-            c.drawLine(a.sx, a.sy, a.ex, a.ey, shadow);
-            c.drawLine(a.sx, a.sy, a.ex, a.ey, stroke);
-
-            double ang = Math.atan2(a.ey - a.sy, a.ex - a.sx);
-            float headLen = a.widthPx * 2.6f;
-            float wing = (float) (Math.PI / 7);
-            float lx = a.ex - (float) (Math.cos(ang - wing) * headLen);
-            float ly = a.ey - (float) (Math.sin(ang - wing) * headLen);
-            float rx = a.ex - (float) (Math.cos(ang + wing) * headLen);
-            float ry = a.ey - (float) (Math.sin(ang + wing) * headLen);
-            headPath.reset();
-            headPath.moveTo(a.ex, a.ey);
-            headPath.lineTo(lx, ly);
-            headPath.lineTo(rx, ry);
-            headPath.close();
-            c.drawPath(headPath, head);
-
-            if (a.label != null && boardBounds == null) {
-                float tx = (a.sx + a.ex) / 2f;
-                float ty = (a.sy + a.ey) / 2f;
-                float w = label.measureText(a.label) + 18f;
-                c.drawRoundRect(tx - w / 2, ty - 24, tx + w / 2, ty + 14, 10f, 10f, labelBg);
-                c.drawText(a.label, tx - (w - 18f) / 2f, ty + 8f, label);
-            }
-        }
+        super.onDraw(c);
+        if(best==null || bounds==null) return;
+        int[] location=new int[2]; getLocationOnScreen(location);
+        c.save(); c.translate(-location[0],-location[1]);
+        float w=bounds.width()/8f,h=bounds.height()/8f;
+        glow(c,best.sx,best.sy,w,h,false);
+        glow(c,best.ex,best.ey,w,h,true);
         c.restore();
     }
 }

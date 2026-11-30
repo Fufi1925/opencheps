@@ -475,7 +475,7 @@ public class ScreenCaptureService extends Service {
         lastEngineFen = fen;
 
         int think = Prefs.thinkMs(getApplicationContext());
-        int multiPv = Math.max(1, Math.min(3, Prefs.multiPv(getApplicationContext())));
+        int multiPv = 1;
         panelStatus("Thinking " + think + " ms…");
         try {
             long t0 = System.currentTimeMillis();
@@ -489,7 +489,7 @@ public class ScreenCaptureService extends Service {
             String evalStr = best.mate
                     ? "M" + Math.abs(plyToMate(best.cp))
                     : String.format("%+.2f", best.cp / 100.0);
-            panelEval("YOU (" + userSide + ") " + formatUci(best.uci) + "  " + evalStr);
+            panelEval("Best move: " + formatUci(best.uci));
             panelStatus("Your move (" + dt + " ms)");
         } catch (Exception e) {
             lastEngineFen = "";
@@ -518,7 +518,7 @@ public class ScreenCaptureService extends Service {
         float cellAvg = (cellX + cellY) * 0.5f;
         float ox = board.left * capToScreenX;
         float oy = board.top  * capToScreenY;
-        for (int i = 0; i < pvs.size(); i++) {
+        for (int i = 0; i < Math.min(1, pvs.size()); i++) {
             String uci = pvs.get(i).uci;
             if (uci == null || uci.length() < 4) continue;
             int fx = uci.charAt(0) - 'a', fy = 8 - (uci.charAt(1) - '0');

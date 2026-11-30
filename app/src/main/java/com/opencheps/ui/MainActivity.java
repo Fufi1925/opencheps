@@ -27,8 +27,8 @@ import com.opencheps.util.Prefs;
 public class MainActivity extends AppCompatActivity {
 
     private Button btnOverlay, btnStart, btnStop;
-    private TextView statusTv, thinkTv, multiPvTv;
-    private SeekBar thinkBar, multiPvBar;
+    private TextView statusTv, thinkTv;
+    private SeekBar thinkBar;
     private RadioGroup sideGroup;
     private RadioButton sideWhite, sideBlack;
     private MediaProjectionManager mpm;
@@ -63,24 +63,18 @@ public class MainActivity extends AppCompatActivity {
         btnStop    = findViewById(R.id.btnStop);
         statusTv   = findViewById(R.id.status);
         thinkTv    = findViewById(R.id.thinkLabel);
-        multiPvTv  = findViewById(R.id.multiPvLabel);
         thinkBar   = findViewById(R.id.thinkBar);
-        multiPvBar = findViewById(R.id.multiPvBar);
         sideGroup  = findViewById(R.id.sideGroup);
         sideWhite  = findViewById(R.id.sideWhite);
         sideBlack  = findViewById(R.id.sideBlack);
 
         SharedPreferences sp = Prefs.get(this);
         int think = sp.getInt(Prefs.KEY_THINK_MS, 1500);
-        int pv    = sp.getInt(Prefs.KEY_MULTIPV, 3);
         String side = sp.getString(Prefs.KEY_USER_SIDE, "w");
 
         thinkBar.setMax(3000);
         thinkBar.setProgress(think);
-        multiPvBar.setMax(2);
-        multiPvBar.setProgress(pv - 1);
         thinkTv.setText(thinkLabelText(think));
-        multiPvTv.setText("Arrows to show: " + pv);
         if ("b".equals(side)) sideBlack.setChecked(true); else sideWhite.setChecked(true);
 
         thinkBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -88,15 +82,6 @@ public class MainActivity extends AppCompatActivity {
                 int t = Math.max(300, v);
                 thinkTv.setText(thinkLabelText(t));
                 sp.edit().putInt(Prefs.KEY_THINK_MS, t).apply();
-            }
-            @Override public void onStartTrackingTouch(SeekBar b) {}
-            @Override public void onStopTrackingTouch(SeekBar b) {}
-        });
-        multiPvBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar b, int v, boolean u) {
-                int n = v + 1;
-                multiPvTv.setText("Arrows to show: " + n);
-                sp.edit().putInt(Prefs.KEY_MULTIPV, n).apply();
             }
             @Override public void onStartTrackingTouch(SeekBar b) {}
             @Override public void onStopTrackingTouch(SeekBar b) {}

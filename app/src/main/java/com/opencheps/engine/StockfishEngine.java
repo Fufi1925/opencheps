@@ -54,7 +54,7 @@ public class StockfishEngine {
         send("setoption name Move Overhead value 100");
         send("setoption name UCI_LimitStrength value false");
         send("setoption name Ponder value false");
-        setMultiPv(3);
+        setMultiPv(1);
         send("isready");
         waitFor("readyok", 6000);
         ready = true;
