@@ -256,7 +256,7 @@ public class ScreenCaptureService extends Service {
             if (!classifier.isTrained()) {
                 boolean ok = classifier.tryBootstrap(bmp, board);
                 if (!ok) {
-                    panelStatus("Show STARTING position to calibrate");
+                    panelStatus("Show full starting position · learning board theme");
                     OverlayService.setBoardFrameColor(0x66FFB300);
                     return;
                 }
@@ -306,6 +306,7 @@ public class ScreenCaptureService extends Service {
             if (!gridsEqual(grid, candidateGrid)) {
                 candidateGrid = grid;
                 candidateRepeats = 1;
+                OverlayService.clearArrowsOnly();
                 panelStatus("Saw change…");
                 return;
             }

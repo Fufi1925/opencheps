@@ -37,7 +37,7 @@
             <TextView
                 android:id="@+id/panelStatus"
                 android:text="Starting…"
-                android:textColor="#FFA5D6A7"
+                android:textColor="#FF7DE6AB"
                 android:textSize="10sp"
                 android:maxWidth="180dp"
                 android:singleLine="true"
@@ -82,7 +82,7 @@
 
         <TextView
             android:text="I play:"
-            android:textColor="#FFB0BEC5"
+            android:textColor="#FFA6B4C7"
             android:textSize="11sp"
             android:paddingEnd="8dp"
             android:layout_width="wrap_content"
@@ -120,9 +120,9 @@
     <TextView
         android:id="@+id/panelEval"
         android:text=""
-        android:textColor="#FFFFEB3B"
+        android:textColor="#FFE7EDF5"
         android:textSize="12sp"
-        android:fontFamily="monospace"
+        android:fontFamily="sans-serif-medium"
         android:paddingTop="4dp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"/>

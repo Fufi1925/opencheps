@@ -124,12 +124,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private String thinkLabelText(int ms) {
-        String strength;
-        if (ms < 500)       strength = "fast (≈2200 elo)";
-        else if (ms < 1000) strength = "balanced (≈2700 elo)";
-        else if (ms < 2000) strength = "strong (≈3000 elo)";
-        else                strength = "max (≈3300+ elo)";
-        return "Think time: " + ms + " ms — " + strength;
+        return "Think time: " + Math.max(300, ms) + " ms";
     }
 
     @Override protected void onResume() {
@@ -139,7 +134,7 @@ public class MainActivity extends AppCompatActivity {
         btnOverlay.setText(overlay
                 ? getString(R.string.overlay_granted)
                 : getString(R.string.grant_overlay));
-        btnStart.setEnabled(overlay);
+        btnStart.setEnabled(overlay && !btnStop.isEnabled());
     }
 
     private void requestOverlay() {

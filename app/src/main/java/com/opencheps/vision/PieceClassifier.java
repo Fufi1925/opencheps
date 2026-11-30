@@ -60,7 +60,7 @@ public class PieceClassifier {
             }
         }
 
-        if (minOccupiedEdge < maxEmptyEdge * 1.5f) {
+        if (minOccupiedEdge < Math.max(0.012f, maxEmptyEdge * 1.25f)) {
             Log.i(TAG, "bootstrap reject: minOccupied=" + minOccupiedEdge
                     + " maxEmpty=" + maxEmptyEdge);
             return false;
