@@ -104,7 +104,7 @@ public class BoardDetector {
             for (int dx = -cell; dx <= cell; dx += 2) {
                 int x = c.x + dx, y = c.y + dy;
                 if (x < 0 || y < 0 || x + c.side > W || y + c.side > H) continue;
-                double sc = checkerScore(ii, Wp, x, y, cell);
+                double sc = checkerScore(ii, Wp, x, y, c.side);
                 if (sc > best.score) best = new Candidate(x, y, c.side, cell, sc);
             }
         }
