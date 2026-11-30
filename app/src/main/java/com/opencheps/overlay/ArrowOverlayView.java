@@ -113,7 +113,7 @@ public class ArrowOverlayView extends View {
             headPath.close();
             c.drawPath(headPath, head);
 
-            if (a.label != null) {
+            if (a.label != null && boardBounds == null) {
                 float tx = (a.sx + a.ex) / 2f;
                 float ty = (a.sy + a.ey) / 2f;
                 float w = label.measureText(a.label) + 18f;

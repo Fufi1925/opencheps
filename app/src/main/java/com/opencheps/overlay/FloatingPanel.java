@@ -32,6 +32,7 @@ public class FloatingPanel {
         void onStop();
         void onRecalibrate();
         void onSideChange(Side newSide);
+        void onTurnConfirmed(boolean mine);
     }
     private Listener listener;
 
@@ -67,6 +68,8 @@ public class FloatingPanel {
         recalBtn.setOnClickListener(v -> {
             if (listener != null) listener.onRecalibrate();
         });
+        root.findViewById(R.id.turnMine).setOnClickListener(v -> { if(listener!=null) listener.onTurnConfirmed(true); });
+        root.findViewById(R.id.turnOther).setOnClickListener(v -> { if(listener!=null) listener.onTurnConfirmed(false); });
         sideWhiteTv.setOnClickListener(v -> chooseSide(Side.WHITE));
         sideBlackTv.setOnClickListener(v -> chooseSide(Side.BLACK));
 

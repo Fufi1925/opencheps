@@ -74,6 +74,7 @@ public class ScreenCaptureService extends Service {
     private float capToScreenX = 1f, capToScreenY = 1f;
     private volatile boolean busy = false;
     private volatile boolean paused = false;
+    private boolean manualTurnPending = false;
 
     private Side userSide = Side.WHITE;
 
@@ -162,6 +163,19 @@ public class ScreenCaptureService extends Service {
                         }
                     }
                     @Override public void onStop() { stopSelf(); }
+                    @Override public void onTurnConfirmed(boolean mine) {
+                        if (worker == null) return;
+                        worker.post(() -> {
+                            observedStm = mine ? userSide : (userSide == Side.WHITE ? Side.BLACK : Side.WHITE);
+                            manualTurnPending = true;
+                            candidateGrid = null;
+                            candidateRepeats = 0;
+                            lastEngineFen = "";
+                            currentArrows.clear();
+                            OverlayService.clearArrowsOnly();
+                            panelStatus(mine ? "Your turn confirmed" : "Opponent turn confirmed");
+                        });
+                    }
                     @Override public void onRecalibrate() {
                         classifier.reset();
                         resetGameState();
@@ -196,6 +210,7 @@ public class ScreenCaptureService extends Service {
         lastEngineFen = "";
         lastDisplayedArrowFen = "";
         observedStm = Side.WHITE;
+        manualTurnPending = false;
         currentArrows.clear();
     }
 
@@ -262,13 +277,14 @@ public class ScreenCaptureService extends Service {
                     return;
                 }
                 confirmedGrid = detectedGrid;
-                observedStm = gridsEqual(confirmedGrid, startingGridFor(userSide)) ? Side.WHITE : null;
+                if (!manualTurnPending) observedStm = gridsEqual(confirmedGrid, startingGridFor(userSide)) ? Side.WHITE : null;
+                manualTurnPending = false;
                 candidateGrid = null;
                 candidateRepeats = 0;
                 OverlayService.setBoardFrameColor(0x6600C853);
                 panelStatus("Duolingo dark theme · board recognized");
                 if (observedStm == userSide) queryEngineAndRender(board, bmp);
-                else if (observedStm == null) panelStatus("Duolingo · waiting for next move");
+                else if (observedStm == null) panelStatus("Select whose turn below");
                 return;
             }
 
@@ -295,13 +311,27 @@ public class ScreenCaptureService extends Service {
                 if (observedStm == userSide) {
                     queryEngineAndRender(board, bmp);
                 } else {
-                    panelStatus(observedStm == null ? "Waiting for next move" : observedStm + "'s turn — waiting");
+                    panelStatus(observedStm == null ? "Select whose turn below" : observedStm + "'s turn — waiting");
                 }
                 return;
             }
 
             char[][] grid = classifier.classifyBoard(bmp, board);
             if (grid == null) { OverlayService.clearArrowsOnly(); return; }
+            if (board.duolingo && manualTurnPending) {
+                if (!FenBuilder.validate(userSide == Side.BLACK ? FenBuilder.flip(grid) : grid).ok) {
+                    panelStatus("Position unclear · turn not applied");
+                    return;
+                }
+                confirmedGrid = grid;
+                manualTurnPending = false;
+                candidateGrid = null;
+                candidateRepeats = 0;
+                lastEngineFen = "";
+                if (observedStm == userSide) queryEngineAndRender(board, bmp);
+                else panelStatus("Opponent turn");
+                return;
+            }
             if (board.duolingo && gridsEqual(grid, startingGridFor(userSide)) && !gridsEqual(confirmedGrid, grid)) {
                 confirmedGrid = grid;
                 observedStm = Side.WHITE;
@@ -329,7 +359,7 @@ public class ScreenCaptureService extends Service {
                     panelStatus("Your move (ready)");
                 } else {
                     OverlayService.clearArrowsOnly();
-                    panelStatus(observedStm == null ? "Waiting for next move" : observedStm + "'s turn — waiting");
+                    panelStatus(observedStm == null ? "Select whose turn below" : observedStm + "'s turn — waiting");
                 }
                 return;
             }
@@ -367,7 +397,7 @@ public class ScreenCaptureService extends Service {
                 return;
             }
 
-            if (m.kind == MoveAnalyzer.Kind.UNKNOWN || m.mover == null) {
+            if (m.kind == MoveAnalyzer.Kind.UNKNOWN || m.mover == null || (observedStm != null && m.mover != observedStm)) {
                 if (candidateRepeats >= 5) {
                     char[][] forced = forceValidGrid(grid);
                     if (forced != null) {
@@ -409,7 +439,7 @@ public class ScreenCaptureService extends Service {
                 OverlayService.clearArrowsOnly();
                 currentArrows.clear();
                 lastDisplayedArrowFen = "";
-                panelStatus(observedStm == null ? "Waiting for next move" : observedStm + "'s turn — waiting");
+                panelStatus(observedStm == null ? "Select whose turn below" : observedStm + "'s turn — waiting");
                 panelEval("");
             }
         } catch (Exception e) {
@@ -438,7 +468,7 @@ public class ScreenCaptureService extends Service {
         }
         String fen = FenBuilder.build(confirmedGrid, classifier.bootstrapSide(), userSide);
         if (fen == null) { panelStatus("FEN build failed"); return; }
-        if (fen.equals(lastEngineFen)) {
+        if (fen.equals(lastEngineFen) && !currentArrows.isEmpty()) {
             repushCurrentArrows(board);
             return;
         }
@@ -451,7 +481,7 @@ public class ScreenCaptureService extends Service {
             long t0 = System.currentTimeMillis();
             List<StockfishEngine.Pv> pvs = engine.topMoves(fen, think, multiPv);
             long dt = System.currentTimeMillis() - t0;
-            if (pvs.isEmpty()) { lastEngineFen = ""; OverlayService.clearArrowsOnly(); panelStatus("No move returned · retrying"); return; }
+            if (pvs.isEmpty()) { currentArrows.clear(); lastEngineFen = ""; OverlayService.clearArrowsOnly(); panelStatus("No move returned · retrying"); return; }
             currentArrows = buildArrows(pvs, board);
             lastDisplayedArrowFen = fen;
             OverlayService.pushArrows(currentArrows, boardBoundsOnScreen(board));
