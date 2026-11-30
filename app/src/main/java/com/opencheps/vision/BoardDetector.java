@@ -9,7 +9,12 @@ public class BoardDetector {
         public final int left, top, side;
         public final float square;
         public final double confidence;
+        public final boolean duolingo;
         public Board(int left, int top, int side, double confidence) {
+            this(left, top, side, confidence, false);
+        }
+        public Board(int left, int top, int side, double confidence, boolean duolingo) {
+            this.duolingo = duolingo;
             this.left = left; this.top = top; this.side = side;
             this.square = side / 8f;
             this.confidence = confidence;
@@ -22,6 +27,8 @@ public class BoardDetector {
 
     public static Board locate(Bitmap src) {
         if (src == null) return null;
+        Board duo = DuolingoVision.locate(src);
+        if (duo != null) return duo;
         long t0 = System.nanoTime();
 
         int W0 = src.getWidth(), H0 = src.getHeight();

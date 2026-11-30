@@ -253,6 +253,24 @@ public class ScreenCaptureService extends Service {
                 return;
             }
 
+            if (!classifier.isTrained() && board.duolingo) {
+                char[][] detectedGrid = classifier.bootstrapDuolingo(bmp, board, userSide);
+                if (detectedGrid == null) {
+                    panelStatus("Duolingo board found · position unclear");
+                    OverlayService.clearArrowsOnly();
+                    return;
+                }
+                confirmedGrid = detectedGrid;
+                observedStm = gridsEqual(confirmedGrid, startingGridFor(userSide)) ? Side.WHITE : null;
+                candidateGrid = null;
+                candidateRepeats = 0;
+                OverlayService.setBoardFrameColor(0x6600C853);
+                panelStatus("Duolingo dark theme · board recognized");
+                if (observedStm == userSide) queryEngineAndRender(board, bmp);
+                else if (observedStm == null) panelStatus("Duolingo · waiting for next move");
+                return;
+            }
+
             if (!classifier.isTrained()) {
                 boolean ok = classifier.tryBootstrap(bmp, board);
                 if (!ok) {
@@ -276,13 +294,13 @@ public class ScreenCaptureService extends Service {
                 if (observedStm == userSide) {
                     queryEngineAndRender(board, bmp);
                 } else {
-                    panelStatus(observedStm + "'s turn — waiting");
+                    panelStatus(observedStm == null ? "Waiting for next move" : observedStm + "'s turn — waiting");
                 }
                 return;
             }
 
             char[][] grid = classifier.classifyBoard(bmp, board);
-            if (grid == null) return;
+            if (grid == null) { OverlayService.clearArrowsOnly(); return; }
 
             grid = repairWithMoveLogic(confirmedGrid, grid);
 
@@ -298,7 +316,7 @@ public class ScreenCaptureService extends Service {
                     panelStatus("Your move (ready)");
                 } else {
                     OverlayService.clearArrowsOnly();
-                    panelStatus(observedStm + "'s turn — waiting");
+                    panelStatus(observedStm == null ? "Waiting for next move" : observedStm + "'s turn — waiting");
                 }
                 return;
             }
@@ -327,7 +345,7 @@ public class ScreenCaptureService extends Service {
                     if (forced != null) {
                         confirmedGrid = forced;
                         classifier.commitConfirmed(confirmedGrid, bmp, board);
-                        observedStm = userSide;
+                        observedStm = board.duolingo ? null : userSide;
                         candidateGrid = null;
                         candidateRepeats = 0;
                         panelStatus("Forced re-sync");
@@ -362,7 +380,7 @@ public class ScreenCaptureService extends Service {
                 OverlayService.clearArrowsOnly();
                 currentArrows.clear();
                 lastDisplayedArrowFen = "";
-                panelStatus(observedStm + "'s turn — waiting");
+                panelStatus(observedStm == null ? "Waiting for next move" : observedStm + "'s turn — waiting");
                 panelEval("");
             }
         } catch (Exception e) {

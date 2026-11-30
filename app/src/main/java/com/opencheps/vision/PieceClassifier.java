@@ -31,10 +31,21 @@ public class PieceClassifier {
     private float whitePieceLumAvg;
     private float blackPieceLumAvg;
     private boolean trained;
+    private boolean duolingoMode;
     private Side bootstrapSide;
 
     public boolean isTrained() { return trained; }
     public Side bootstrapSide() { return bootstrapSide; }
+
+    public synchronized char[][] bootstrapDuolingo(Bitmap bmp, BoardDetector.Board board, Side side) {
+        if (!board.duolingo) return null;
+        char[][] grid = DuolingoVision.classify(bmp, board);
+        if (!FenBuilder.validate(side == Side.BLACK ? FenBuilder.flip(grid) : grid).ok) return null;
+        bootstrapSide = side;
+        duolingoMode = true;
+        trained = true;
+        return grid;
+    }
 
     public synchronized boolean tryBootstrap(Bitmap bmp, BoardDetector.Board board) {
         if (board == null) return false;
@@ -131,6 +142,7 @@ public class PieceClassifier {
 
     public synchronized char[][] classifyBoard(Bitmap bmp, BoardDetector.Board board) {
         if (!trained) return null;
+        if (duolingoMode) return board.duolingo ? DuolingoVision.classify(bmp, board) : null;
         SquareSampler.Sample[] samples = sampleAll(bmp, board);
         if (samples == null) return null;
 
@@ -153,7 +165,7 @@ public class PieceClassifier {
     }
 
     public synchronized void commitConfirmed(char[][] grid, Bitmap bmp, BoardDetector.Board board) {
-        if (!trained || grid == null) return;
+        if (!trained || grid == null || duolingoMode) return;
         SquareSampler.Sample[] samples = sampleAll(bmp, board);
         if (samples == null) return;
         previousFrame = samples;
@@ -215,6 +227,7 @@ public class PieceClassifier {
         previousFrame = null;
         previousLabels = null;
         trained = false;
+        duolingoMode = false;
         bootstrapSide = null;
     }
 }
