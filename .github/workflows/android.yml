@@ -23,6 +23,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Run chess position regression tests
+        run: |
+          mkdir -p /tmp/opencheps-tests
+          javac -d /tmp/opencheps-tests app/src/main/java/com/opencheps/util/Side.java app/src/main/java/com/opencheps/vision/PositionTracker.java tests/PositionTrackerTest.java
+          java -cp /tmp/opencheps-tests PositionTrackerTest
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:

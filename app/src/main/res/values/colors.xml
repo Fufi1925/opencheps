@@ -1,4 +1,4 @@
 <resources>
-    <color name="bg">#FF0D1713</color>
-    <color name="accent">#FF70ECA7</color>
+    <color name="bg">#FF000000</color>
+    <color name="accent">#FFF4F4F5</color>
 </resources>

@@ -38,6 +38,7 @@ import com.opencheps.vision.BoardDetector;
 import com.opencheps.vision.FenBuilder;
 import com.opencheps.vision.MoveAnalyzer;
 import com.opencheps.vision.PieceClassifier;
+import com.opencheps.vision.PositionTracker;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -56,7 +57,7 @@ public class ScreenCaptureService extends Service {
 
     private static final int[]   ARROW_COLORS = { 0xFF00C853, 0xFFFFB300, 0xFF29B6F6 };
     private static final float[] ARROW_WIDTHS = { 18f, 13f, 10f };
-    private static final long    SAMPLE_PERIOD_MS = 500;
+    private static final long    SAMPLE_PERIOD_MS = 250;
     private static final int     LOST_BOARD_THRESHOLD = 8;
 
     private MediaProjection projection;
@@ -75,6 +76,11 @@ public class ScreenCaptureService extends Service {
     private volatile boolean busy = false;
     private volatile boolean paused = false;
     private boolean manualTurnPending = false;
+    private PositionTracker.State tracked;
+    private PositionTracker.Match pendingMatch;
+    private int matchFrames, unknownFrames;
+    private char[][] lastRaw;
+    private final java.util.ArrayDeque<char[][]> recentFrames = new java.util.ArrayDeque<>();
 
     private Side userSide = Side.WHITE;
 
@@ -91,7 +97,7 @@ public class ScreenCaptureService extends Service {
     @Nullable @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ACTION_STOP.equals(intent.getAction())) {
+        if (intent == null || ACTION_STOP.equals(intent.getAction())) {
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -138,7 +144,7 @@ public class ScreenCaptureService extends Service {
         wirePanel();
         worker.postDelayed(sampleLoop, 1000);
         panelStatus("Starting as " + userSide);
-        return START_STICKY;
+        return START_NOT_STICKY;
     }
 
     private void wirePanel() {
@@ -205,6 +211,7 @@ public class ScreenCaptureService extends Service {
 
     private void resetGameState() {
         confirmedGrid = null;
+        tracked = null; pendingMatch = null; matchFrames = 0; unknownFrames = 0; lastRaw = null; recentFrames.clear();
         candidateGrid = null;
         candidateRepeats = 0;
         lastEngineFen = "";
@@ -279,6 +286,8 @@ public class ScreenCaptureService extends Service {
                 confirmedGrid = detectedGrid;
                 if (!manualTurnPending) observedStm = gridsEqual(confirmedGrid, startingGridFor(userSide)) ? Side.WHITE : null;
                 manualTurnPending = false;
+                tracked = PositionTracker.begin(confirmedGrid, userSide, observedStm);
+                pendingMatch = null; matchFrames = 0; unknownFrames = 0; recentFrames.clear();
                 candidateGrid = null;
                 candidateRepeats = 0;
                 OverlayService.setBoardFrameColor(0x6600C853);
@@ -318,32 +327,7 @@ public class ScreenCaptureService extends Service {
 
             char[][] grid = classifier.classifyBoard(bmp, board);
             if (grid == null) { OverlayService.clearArrowsOnly(); return; }
-            if (board.duolingo && manualTurnPending) {
-                if (!FenBuilder.validate(userSide == Side.BLACK ? FenBuilder.flip(grid) : grid).ok) {
-                    panelStatus("Position unclear · turn not applied");
-                    return;
-                }
-                confirmedGrid = grid;
-                manualTurnPending = false;
-                candidateGrid = null;
-                candidateRepeats = 0;
-                lastEngineFen = "";
-                if (observedStm == userSide) queryEngineAndRender(board, bmp);
-                else panelStatus("Opponent turn");
-                return;
-            }
-            if (board.duolingo && gridsEqual(grid, startingGridFor(userSide)) && !gridsEqual(confirmedGrid, grid)) {
-                confirmedGrid = grid;
-                observedStm = Side.WHITE;
-                candidateGrid = null;
-                candidateRepeats = 0;
-                lastEngineFen = "";
-                OverlayService.clearArrowsOnly();
-                currentArrows.clear();
-                if (observedStm == userSide) queryEngineAndRender(board, bmp);
-                else panelStatus("New game · White to move");
-                return;
-            }
+            if (board.duolingo) { trackDuolingo(grid, board, bmp); return; }
 
             grid = repairWithMoveLogic(confirmedGrid, grid);
 
@@ -451,6 +435,71 @@ public class ScreenCaptureService extends Service {
         }
     }
 
+    private void trackDuolingo(char[][] raw, BoardDetector.Board board, Bitmap bitmap) {
+        if (manualTurnPending) {
+            if (!FenBuilder.validate(userSide == Side.BLACK ? FenBuilder.flip(raw) : raw).ok) {
+                panelStatus("Position unclear · turn not applied"); return;
+            }
+            if (tracked == null || !gridsEqual(tracked.grid(userSide), raw) || tracked.turn != observedStm)
+                tracked = PositionTracker.begin(raw, userSide, observedStm);
+            confirmedGrid = tracked.grid(userSide);
+            manualTurnPending = false; pendingMatch = null; matchFrames = 0; unknownFrames = 0;
+            recentFrames.clear(); lastEngineFen = ""; currentArrows.clear();
+            renderTracked(board, bitmap); return;
+        }
+        if (tracked == null) tracked = PositionTracker.begin(confirmedGrid, userSide, observedStm);
+        recentFrames.addLast(raw); if(recentFrames.size()>3) recentFrames.removeFirst();
+        if (gridsEqual(raw, startingGridFor(userSide)) && !gridsEqual(confirmedGrid,raw)) {
+            if(!gridsEqual(lastRaw,raw)){lastRaw=raw;return;}
+            tracked=PositionTracker.begin(raw,userSide,Side.WHITE);
+            confirmedGrid=raw;observedStm=Side.WHITE;pendingMatch=null;matchFrames=0;unknownFrames=0;
+            recentFrames.clear();lastEngineFen="";currentArrows.clear();
+            renderTracked(board,bitmap);return;
+        }
+        lastRaw=raw;
+        PositionTracker.Match m=PositionTracker.match(tracked,raw,userSide);
+        if(m==null && recentFrames.size()==3) m=PositionTracker.match(tracked,majorityFrame(),userSide);
+        if(m==null){
+            pendingMatch=null;matchFrames=0;unknownFrames++;
+            if(unknownFrames>=3){OverlayService.clearArrowsOnly();panelEval("");}
+            panelStatus(unknownFrames>=12?"Check position · use turn controls":"Checking board…");
+            return;
+        }
+        unknownFrames=0;
+        if(m.plies==0){
+            pendingMatch=null;matchFrames=0;
+            renderTracked(board,bitmap);return;
+        }
+        if(PositionTracker.same(m,pendingMatch))matchFrames++;
+        else {pendingMatch=m;matchFrames=1;}
+        int required=m.errors==0?2:3;
+        if(matchFrames<required){panelStatus("Confirming move…");return;}
+        tracked=m.state;confirmedGrid=tracked.grid(userSide);observedStm=tracked.turn;
+        pendingMatch=null;matchFrames=0;recentFrames.clear();
+        lastEngineFen="";currentArrows.clear();OverlayService.clearArrowsOnly();panelEval("");
+        renderTracked(board,bitmap);
+    }
+
+    private char[][] majorityFrame(){
+        char[][][] f=recentFrames.toArray(new char[0][][]);
+        char[][] out=new char[8][8];
+        for(int r=0;r<8;r++)for(int c=0;c<8;c++){
+            char a=f[0][r][c],b=f[1][r][c],d=f[2][r][c];
+            out[r][c]=a==b||a==d?a:b==d?b:d;
+        }
+        return out;
+    }
+
+    private void renderTracked(BoardDetector.Board board,Bitmap bitmap){
+        if(observedStm==userSide){
+            if(!lastEngineFen.equals(fenOf(confirmedGrid))||currentArrows.isEmpty())queryEngineAndRender(board,bitmap);
+            else {repushCurrentArrows(board);panelStatus("Your turn");}
+        }else{
+            OverlayService.clearArrowsOnly();panelEval("");
+            panelStatus(observedStm==null?"Select whose turn below":"Opponent turn");
+        }
+    }
+
     private char[][] forceValidGrid(char[][] grid) {
         FenBuilder.Validation v = FenBuilder.validate(
                 classifier.bootstrapSide() == Side.BLACK ? FenBuilder.flip(grid) : grid);
@@ -466,7 +515,7 @@ public class ScreenCaptureService extends Service {
             panelStatus("Invalid: " + v.reason);
             return;
         }
-        String fen = FenBuilder.build(confirmedGrid, classifier.bootstrapSide(), userSide);
+        String fen = board.duolingo && tracked != null && tracked.turn == userSide ? tracked.fen() : FenBuilder.build(confirmedGrid, classifier.bootstrapSide(), userSide);
         if (fen == null) { panelStatus("FEN build failed"); return; }
         if (fen.equals(lastEngineFen) && !currentArrows.isEmpty()) {
             repushCurrentArrows(board);
@@ -506,7 +555,9 @@ public class ScreenCaptureService extends Service {
     }
 
     private List<ArrowOverlayView.Arrow> rebuildArrowsForNewBounds(BoardDetector.Board board) {
-        return currentArrows;
+        if(currentArrows.isEmpty())return currentArrows;
+        String uci=currentArrows.get(0).label.replace("★ ", "");
+        return buildArrows(java.util.Collections.singletonList(new StockfishEngine.Pv(uci,0,false)),board);
     }
 
     private List<ArrowOverlayView.Arrow> buildArrows(
@@ -570,7 +621,7 @@ public class ScreenCaptureService extends Service {
 
     private String fenOf(char[][] grid) {
         if (grid == null) return "";
-        String f = FenBuilder.build(grid, classifier.bootstrapSide(), userSide);
+        String f = tracked != null && tracked.turn == userSide ? tracked.fen() : FenBuilder.build(grid, classifier.bootstrapSide(), userSide);
         return f == null ? "" : f;
     }
 
@@ -633,7 +684,7 @@ public class ScreenCaptureService extends Service {
         screenH = dm.heightPixels;
 
         float maxEdge = Math.max(screenW, screenH);
-        float scale = Math.min(1f, 800f / maxEdge);
+        float scale = Math.min(1f, 960f / maxEdge);
         captureW = Math.round(screenW * scale);
         captureH = Math.round(screenH * scale);
         density  = dm.densityDpi;
