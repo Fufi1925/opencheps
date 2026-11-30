@@ -99,6 +99,33 @@ public class MoveAnalyzer {
         return new Result(Kind.UNKNOWN, null, changes);
     }
 
+    // Recover two disjoint ordinary moves if screen sampling skipped the intermediate frame.
+    // Unknown or overlapping captures are deliberately rejected.
+    public static boolean twoMoves(char[][] prev, char[][] curr, Side first) {
+        if (prev == null || curr == null || first == null) return false;
+        int fromR=-1,fromC=-1,toR=-1,toC=-1, fromCount=0,toCount=0;
+        for(int r=0;r<8;r++) for(int c=0;c<8;c++) {
+            char a=prev[r][c], b=curr[r][c];
+            if(a==b) continue;
+            if(owns(a,first) && b=='.') {fromR=r;fromC=c;fromCount++;}
+            if(owns(b,first) && !owns(a,first)) {toR=r;toC=c;toCount++;}
+        }
+        if(fromCount!=1 || toCount!=1) return false;
+        if(prev[fromR][fromC]!=curr[toR][toC]) return false;
+        char[][] middle=new char[8][];
+        for(int r=0;r<8;r++) middle[r]=prev[r].clone();
+        middle[toR][toC]=middle[fromR][fromC];
+        middle[fromR][fromC]='.';
+        Result a=analyze(prev,middle), b=analyze(middle,curr);
+        Side second=first==Side.WHITE?Side.BLACK:Side.WHITE;
+        return a.mover==first && b.mover==second
+                && (a.kind==Kind.QUIET || a.kind==Kind.CAPTURE)
+                && (b.kind==Kind.QUIET || b.kind==Kind.CAPTURE);
+    }
+    private static boolean owns(char p,Side side) {
+        return p!='.' && p!=0 && (Character.isUpperCase(p)==(side==Side.WHITE));
+    }
+
     private static boolean hasPiece(char a, char b, char piece) {
         char lp = Character.toLowerCase(piece);
         return Character.toLowerCase(a) == lp || Character.toLowerCase(b) == lp;

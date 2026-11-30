@@ -79,9 +79,14 @@ public class StockfishEngine {
         int[] cpByIdx = new int[multiPv + 1];
         boolean[] mateByIdx = new boolean[multiPv + 1];
 
+        String finalMove = null;
         String line;
         while ((line = out.readLine()) != null) {
-            if (line.startsWith("bestmove")) break;
+            if (line.startsWith("bestmove")) {
+                String[] parts = line.trim().split("\\s+");
+                if (parts.length > 1 && parts[1].matches("[a-h][1-8][a-h][1-8][qrbn]?")) finalMove = parts[1];
+                break;
+            }
             if (!line.startsWith("info ") || !line.contains(" pv ")) continue;
             int idx = 1; int cp = 0; boolean mate = false;
             String[] tok = line.split("\\s+");
@@ -104,9 +109,16 @@ public class StockfishEngine {
                 mateByIdx[idx] = mate;
             }
         }
+        if (finalMove != null && !finalMove.equals(bestByIdx[1])) {
+            bestByIdx[1] = finalMove;
+            cpByIdx[1] = 0;
+            mateByIdx[1] = false;
+        }
         List<Pv> result = new ArrayList<>();
         for (int i = 1; i <= multiPv; i++) {
-            if (bestByIdx[i] != null) result.add(new Pv(bestByIdx[i], cpByIdx[i], mateByIdx[i]));
+            if (bestByIdx[i] != null && bestByIdx[i].matches("[a-h][1-8][a-h][1-8][qrbn]?")
+                    && (i == 1 || !bestByIdx[i].equals(bestByIdx[1])))
+                result.add(new Pv(bestByIdx[i], cpByIdx[i], mateByIdx[i]));
         }
         return result;
     }

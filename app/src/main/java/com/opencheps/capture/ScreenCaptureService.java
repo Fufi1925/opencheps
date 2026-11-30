@@ -352,6 +352,21 @@ public class ScreenCaptureService extends Service {
             Log.i(TAG, "Move attempt: kind=" + m.kind + " mover=" + m.mover
                     + " changes=" + m.changeCount);
 
+            if ((m.kind == MoveAnalyzer.Kind.UNKNOWN || m.mover == null) && board.duolingo
+                    && MoveAnalyzer.twoMoves(confirmedGrid, grid, observedStm)
+                    && FenBuilder.validate(userSide == Side.BLACK ? FenBuilder.flip(grid) : grid).ok) {
+                confirmedGrid = grid;
+                classifier.commitConfirmed(grid, bmp, board);
+                candidateGrid = null;
+                candidateRepeats = 0;
+                lastEngineFen = "";
+                currentArrows.clear();
+                panelStatus("Two moves detected");
+                if (observedStm == userSide) queryEngineAndRender(board, bmp);
+                else OverlayService.clearArrowsOnly();
+                return;
+            }
+
             if (m.kind == MoveAnalyzer.Kind.UNKNOWN || m.mover == null) {
                 if (candidateRepeats >= 5) {
                     char[][] forced = forceValidGrid(grid);
