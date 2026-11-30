@@ -234,6 +234,7 @@ public class ScreenCaptureService extends Service {
             BoardDetector.Board board = BoardDetector.locate(bmp);
 
             if (board == null) {
+                OverlayService.clearArrowsOnly();
                 lostBoardCount++;
                 if (lostBoardCount < LOST_BOARD_THRESHOLD) {
                     if (lostBoardCount == 1) panelStatus("Looking for board…");
@@ -301,6 +302,18 @@ public class ScreenCaptureService extends Service {
 
             char[][] grid = classifier.classifyBoard(bmp, board);
             if (grid == null) { OverlayService.clearArrowsOnly(); return; }
+            if (board.duolingo && gridsEqual(grid, startingGridFor(userSide)) && !gridsEqual(confirmedGrid, grid)) {
+                confirmedGrid = grid;
+                observedStm = Side.WHITE;
+                candidateGrid = null;
+                candidateRepeats = 0;
+                lastEngineFen = "";
+                OverlayService.clearArrowsOnly();
+                currentArrows.clear();
+                if (observedStm == userSide) queryEngineAndRender(board, bmp);
+                else panelStatus("New game · White to move");
+                return;
+            }
 
             grid = repairWithMoveLogic(confirmedGrid, grid);
 
@@ -350,6 +363,7 @@ public class ScreenCaptureService extends Service {
                         candidateRepeats = 0;
                         panelStatus("Forced re-sync");
                         if (observedStm == userSide) queryEngineAndRender(board, bmp);
+                        else OverlayService.clearArrowsOnly();
                     } else {
                         panelStatus("Position unclear · " + m.changeCount + " changed");
                     }
@@ -422,7 +436,7 @@ public class ScreenCaptureService extends Service {
             long t0 = System.currentTimeMillis();
             List<StockfishEngine.Pv> pvs = engine.topMoves(fen, think, multiPv);
             long dt = System.currentTimeMillis() - t0;
-            if (pvs.isEmpty()) { panelStatus("No legal move"); return; }
+            if (pvs.isEmpty()) { lastEngineFen = ""; OverlayService.clearArrowsOnly(); panelStatus("No move returned · retrying"); return; }
             currentArrows = buildArrows(pvs, board);
             lastDisplayedArrowFen = fen;
             OverlayService.pushArrows(currentArrows, boardBoundsOnScreen(board));
@@ -433,8 +447,10 @@ public class ScreenCaptureService extends Service {
             panelEval("YOU (" + userSide + ") " + formatUci(best.uci) + "  " + evalStr);
             panelStatus("Your move (" + dt + " ms)");
         } catch (Exception e) {
+            lastEngineFen = "";
+            OverlayService.clearArrowsOnly();
             Log.w(TAG, "engine query failed", e);
-            panelStatus("Engine query failed");
+            panelStatus("Engine query failed · retrying");
         }
     }
 

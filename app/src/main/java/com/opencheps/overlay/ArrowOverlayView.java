@@ -54,34 +54,38 @@ public class ArrowOverlayView extends View {
         labelBg.setColor(0xCC000000);
     }
 
-    public void setArrows(List<Arrow> a) {
+    public synchronized void setArrows(List<Arrow> a) {
         arrows.clear();
         if (a != null) arrows.addAll(a);
         postInvalidate();
     }
 
-    public void setBoardBounds(Rect r) {
+    public synchronized void setBoardBounds(Rect r) {
         boardBounds = r;
         postInvalidate();
     }
 
-    public void setBoardFrameColor(int c) {
+    public synchronized void setBoardFrameColor(int c) {
         boardFrameColor = c;
         postInvalidate();
     }
 
-    public void clearArrowsOnly() {
+    public synchronized void clearArrowsOnly() {
         arrows.clear();
         postInvalidate();
     }
 
-    public void clearAll() {
+    public synchronized void clearAll() {
         arrows.clear();
         boardBounds = null;
         postInvalidate();
     }
 
-    @Override protected void onDraw(Canvas c) {
+    @Override protected synchronized void onDraw(Canvas c) {
+        int[] location = new int[2];
+        getLocationOnScreen(location);
+        c.save();
+        c.translate(-location[0], -location[1]);
         if (boardBounds != null) {
             frame.setColor(boardFrameColor);
             c.drawRect(boardBounds, frame);
@@ -117,5 +121,6 @@ public class ArrowOverlayView extends View {
                 c.drawText(a.label, tx - (w - 18f) / 2f, ty + 8f, label);
             }
         }
+        c.restore();
     }
 }
