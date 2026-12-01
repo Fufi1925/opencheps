@@ -77,4 +77,24 @@
     <string name="ui_62">BLACK</string>
     <string name="ui_63">My turn</string>
     <string name="ui_64">Opponent</string>
+    <string name="settings_general">General</string>
+    <string name="overlay_width">Panel width · %1$d dp</string>
+    <string name="overlay_opacity">Panel opacity · %1$d%%</string>
+    <string name="overlay_weight">Highlight thickness · %1$d%%</string>
+    <string name="overlay_color">Highlight colour · %1$s</string>
+    <string name="overlay_color_green">Green</string>
+    <string name="overlay_color_blue">Blue</string>
+    <string name="overlay_color_gold">Gold</string>
+    <string name="overlay_color_white">White</string>
+    <string name="live_status">Live analysis</string>
+    <string name="live_status_description">From the next analysis session, Android shows the turn and recommended move in a system notification. Supported devices can also show a Live Update in the status bar. Board highlights stay visible. If notifications are disabled, the floating panel is used.</string>
+    <string name="live_notification_settings">Notification settings</string>
+    <string name="live_white">White to move</string>
+    <string name="live_black">Black to move</string>
+    <string name="live_chip_white">White</string>
+    <string name="live_chip_black">Black</string>
+    <string name="live_my_turn">My turn</string>
+    <string name="live_other_turn">Opponent turn</string>
+    <string name="live_stop">Stop</string>
+    <string name="overlay_color_title">Highlight colour</string>
 </resources>

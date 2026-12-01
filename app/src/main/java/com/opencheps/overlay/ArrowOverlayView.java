@@ -1,6 +1,8 @@
 package com.opencheps.overlay;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import com.opencheps.util.Prefs;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
@@ -18,10 +20,23 @@ public class ArrowOverlayView extends View {
         }
     }
     private Arrow best;
-    private final boolean showSource,showTarget;
+    private final SharedPreferences prefs;
+    private final SharedPreferences.OnSharedPreferenceChangeListener appearanceListener =
+            (preferences, key) -> postInvalidate();
     private Rect bounds;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    public ArrowOverlayView(Context context) { super(context); showSource=com.opencheps.util.Prefs.get(context).getBoolean(com.opencheps.util.Prefs.KEY_SOURCE,true); showTarget=com.opencheps.util.Prefs.get(context).getBoolean(com.opencheps.util.Prefs.KEY_TARGET,true); }
+    public ArrowOverlayView(Context context) {
+        super(context);
+        prefs = Prefs.get(context);
+    }
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        prefs.registerOnSharedPreferenceChangeListener(appearanceListener);
+    }
+    @Override protected void onDetachedFromWindow() {
+        prefs.unregisterOnSharedPreferenceChangeListener(appearanceListener);
+        super.onDetachedFromWindow();
+    }
     public synchronized void setArrows(List<Arrow> arrows) {
         best = arrows == null || arrows.isEmpty() ? null : arrows.get(0);
         postInvalidate();
@@ -37,14 +52,16 @@ public class ArrowOverlayView extends View {
         float radius=unit*.10f;
         paint.setStyle(Paint.Style.STROKE);
         // Keep the bright outline on the cell edge, away from the piece classifier's central crop.
-        paint.setColor(target?0x3034FF81:0x2034FF81);
-        paint.setStrokeWidth(unit*.055f);
+        int rgb = prefs.getInt(Prefs.KEY_HIGHLIGHT_COLOR, Prefs.HIGHLIGHT_COLOR_DEFAULT) & 0xFFFFFF;
+        float weight = prefs.getInt(Prefs.KEY_HIGHLIGHT_WEIGHT, Prefs.HIGHLIGHT_WEIGHT_DEFAULT) / 100f;
+        paint.setColor(rgb | (target ? 0x30000000 : 0x20000000));
+        paint.setStrokeWidth(unit * .055f * weight);
         c.drawRoundRect(r,radius,radius,paint);
-        paint.setColor(target?0xC050FF94:0xA050FF94);
-        paint.setStrokeWidth(unit*.025f);
+        paint.setColor(rgb | (target ? 0xC0000000 : 0xA0000000));
+        paint.setStrokeWidth(unit * .025f * weight);
         c.drawRoundRect(r,radius,radius,paint);
-        paint.setColor(target?0xFF9AFFB8:0xDD73F6A2);
-        paint.setStrokeWidth(Math.max(1f,unit*.012f));
+        paint.setColor(rgb | (target ? 0xFF000000 : 0xDD000000));
+        paint.setStrokeWidth(Math.max(1f,unit * .012f * weight));
         c.drawRoundRect(r,radius,radius,paint);
     }
     @Override protected synchronized void onDraw(Canvas c) {
@@ -53,8 +70,8 @@ public class ArrowOverlayView extends View {
         int[] location=new int[2]; getLocationOnScreen(location);
         c.save(); c.translate(-location[0],-location[1]);
         float w=bounds.width()/8f,h=bounds.height()/8f;
-        if(showSource) glow(c,best.sx,best.sy,w,h,false);
-        if(showTarget) glow(c,best.ex,best.ey,w,h,true);
+        if(prefs.getBoolean(Prefs.KEY_SOURCE, true)) glow(c,best.sx,best.sy,w,h,false);
+        if(prefs.getBoolean(Prefs.KEY_TARGET, true)) glow(c,best.ex,best.ey,w,h,true);
         c.restore();
     }
 }

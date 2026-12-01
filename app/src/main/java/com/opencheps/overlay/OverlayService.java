@@ -16,6 +16,8 @@ import java.util.List;
 
 public class OverlayService extends Service {
 
+    public static final String EXTRA_HIDE_PANEL = "hide_panel";
+
     private static final String TAG = "OC/Overlay";
     private static OverlayService instance;
 
@@ -45,12 +47,23 @@ public class OverlayService extends Service {
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Android blocks touches through overlay windows above this threshold.
+            lp.alpha = getSystemService(android.hardware.input.InputManager.class)
+                    .getMaximumObscuringOpacityForTouch();
+        }
 
         try { wm.addView(arrows, lp); }
         catch (Exception e) { Log.e(TAG, "addView arrows failed", e); }
 
-        panel = new FloatingPanel(this);
-        panel.attach();
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && !intent.getBooleanExtra(EXTRA_HIDE_PANEL, false) && panel == null) {
+            panel = new FloatingPanel(this);
+            panel.attach();
+        }
+        return START_NOT_STICKY;
     }
 
     @Override public void onDestroy() {

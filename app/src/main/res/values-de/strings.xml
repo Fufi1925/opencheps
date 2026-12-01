@@ -62,4 +62,24 @@
 <string name="ui_61">WEISS</string>
 <string name="ui_62">SCHWARZ</string>
 <string name="ui_63">Mein Zug</string>
-<string name="ui_64">Gegner</string></resources>
+<string name="ui_64">Gegner</string>    <string name="settings_general">Allgemein</string>
+    <string name="overlay_width">Panelbreite · %1$d dp</string>
+    <string name="overlay_opacity">Deckkraft des Panels · %1$d %%</string>
+    <string name="overlay_weight">Stärke der Feldmarkierung · %1$d %%</string>
+    <string name="overlay_color">Farbe der Feldmarkierung · %1$s</string>
+    <string name="overlay_color_green">Grün</string>
+    <string name="overlay_color_blue">Blau</string>
+    <string name="overlay_color_gold">Gold</string>
+    <string name="overlay_color_white">Weiß</string>
+    <string name="live_status">Live-Analyse</string>
+    <string name="live_status_description">Ab der nächsten Analyse zeigt Android Zugrecht und Zugvorschlag in einer Systembenachrichtigung. Unterstützte Geräte können auch ein Live-Update in der Statusleiste zeigen. Die Brettmarkierungen bleiben sichtbar. Sind Benachrichtigungen deaktiviert, erscheint das schwebende Panel.</string>
+    <string name="live_notification_settings">Benachrichtigungen einstellen</string>
+    <string name="live_white">Weiß am Zug</string>
+    <string name="live_black">Schwarz am Zug</string>
+    <string name="live_chip_white">Weiß</string>
+    <string name="live_chip_black">Schwarz</string>
+    <string name="live_my_turn">Mein Zug</string>
+    <string name="live_other_turn">Gegner am Zug</string>
+    <string name="live_stop">Stoppen</string>
+    <string name="overlay_color_title">Farbe der Feldmarkierung</string>
+</resources>

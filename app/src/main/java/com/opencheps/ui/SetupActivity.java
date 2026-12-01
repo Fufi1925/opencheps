@@ -39,14 +39,14 @@ import com.opencheps.util.Prefs;
 import java.io.File;
 
 public class SetupActivity extends AppCompatActivity {
-    private static final int BACKGROUND = 0xFF0B1110;
-    private static final int SURFACE = 0xFF151E1B;
-    private static final int BORDER = 0xFF33443D;
-    private static final int MINT = 0xFF9DF3C9;
-    private static final int WHITE = 0xFFF2F8F5;
-    private static final int MUTED = 0xFFADBCB5;
+    private static final int BACKGROUND = 0xFF101012;
+    private static final int SURFACE = 0xFF1C1C20;
+    private static final int BORDER = 0xFF3D3D45;
+    private static final int ACCENT = 0xFFF0F0F3;
+    private static final int WHITE = 0xFFF5F5F7;
+    private static final int MUTED = 0xFFB4B4BD;
     private static final int[] AVATARS = {
-        R.drawable.brand_knight, R.drawable.avatar_0, R.drawable.avatar_1,
+        R.drawable.setup_knight, R.drawable.avatar_0, R.drawable.avatar_1,
         R.drawable.avatar_2, R.drawable.avatar_3, R.drawable.avatar_4
     };
 
@@ -119,7 +119,7 @@ public class SetupActivity extends AppCompatActivity {
     private void header() {
         LinearLayout row = row();
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.brand_knight);
+        logo.setImageResource(R.drawable.setup_knight);
         row.addView(logo, new LinearLayout.LayoutParams(dp(36), dp(36)));
         TextView wordmark = label("OpenCheps", 17, WHITE);
         bold(wordmark);
@@ -138,7 +138,7 @@ public class SetupActivity extends AppCompatActivity {
         progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         for (int i = 0; i < 4; i++) {
             View bar = new View(this);
-            bar.setBackground(shape(i <= step ? MINT : BORDER, 3, 0));
+            bar.setBackground(shape(i <= step ? ACCENT : BORDER, 3, 0));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(3), 1);
             if (i > 0) params.leftMargin = dp(6);
             progress.addView(bar, params);
@@ -247,8 +247,8 @@ public class SetupActivity extends AppCompatActivity {
         for (int i = 0; i < avatarChoices.length; i++) {
             ImageView avatar = avatarChoices[i];
             avatar.setSelected(i == selected);
-            avatar.setBackground(interactive(i == selected ? 0xFF284437 : SURFACE, 50,
-                i == selected ? MINT : BORDER));
+            avatar.setBackground(interactive(i == selected ? 0xFF32323A : SURFACE, 50,
+                i == selected ? ACCENT : BORDER));
         }
     }
 
@@ -295,7 +295,7 @@ public class SetupActivity extends AppCompatActivity {
         action.setContentDescription(title + ": " + action.getText());
         if (allowed) {
             action.setEnabled(false);
-            action.setTextColor(MINT);
+            action.setTextColor(ACCENT);
         }
         card.addView(action);
         body.addView(card);
@@ -314,7 +314,7 @@ public class SetupActivity extends AppCompatActivity {
         artwork.setImageResource(ready ? R.drawable.setup_ready : R.drawable.setup_board);
         artwork.setScaleType(ImageView.ScaleType.FIT_CENTER);
         GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{0xFF244637, 0xFF111C18});
+            new int[]{0xFF32323B, 0xFF19191E});
         background.setCornerRadius(dp(30));
         artwork.setBackground(background);
         artwork.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -353,7 +353,7 @@ public class SetupActivity extends AppCompatActivity {
         button.setMinHeight(dp(54));
         button.setPadding(dp(18), dp(10), dp(18), dp(10));
         button.setBackgroundTintList(null);
-        button.setBackground(interactive(primary ? MINT : SURFACE, 28, primary ? 0 : BORDER));
+        button.setBackground(interactive(primary ? ACCENT : SURFACE, 28, primary ? 0 : BORDER));
         button.setStateListAnimator(null);
         button.setOnClickListener(v -> action.run());
         button.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
@@ -369,7 +369,7 @@ public class SetupActivity extends AppCompatActivity {
     }
 
     private RippleDrawable interactive(int color, int radius, int stroke) {
-        return new RippleDrawable(ColorStateList.valueOf(0x405CB993), shape(color, radius, stroke), null);
+        return new RippleDrawable(ColorStateList.valueOf(0x408B8B9A), shape(color, radius, stroke), null);
     }
 
     private TextView label(String value, int size, int color) {

@@ -2,6 +2,7 @@ package com.opencheps.overlay;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.view.Gravity;
@@ -27,6 +28,9 @@ public class FloatingPanel {
     private boolean paused = false;
     private Side userSide = Side.WHITE;
     private int screenW, screenH;
+    private final SharedPreferences.OnSharedPreferenceChangeListener appearanceListener = (prefs, key) -> {
+        if (Prefs.KEY_PANEL_WIDTH.equals(key) || Prefs.KEY_PANEL_OPACITY.equals(key)) applyAppearance();
+    };
 
     public interface Listener {
         void onPauseToggle(boolean paused);
@@ -123,8 +127,21 @@ public class FloatingPanel {
             }
         });
 
+        applyAppearance();
         try { wm.addView(root, lp); } catch (Exception ignored) {}
+        Prefs.get(ctx).registerOnSharedPreferenceChangeListener(appearanceListener);
         renderSideToggle();
+    }
+
+    private void applyAppearance() {
+        if (root == null || lp == null) return;
+        SharedPreferences prefs = Prefs.get(ctx);
+        int width = prefs.getInt(Prefs.KEY_PANEL_WIDTH, Prefs.PANEL_WIDTH_DEFAULT);
+        int available = screenW > 0 ? screenW : ctx.getResources().getDisplayMetrics().widthPixels;
+        lp.width = Math.min(available, Math.round(width * ctx.getResources().getDisplayMetrics().density));
+        lp.x = Math.min(lp.x, Math.max(0, available - lp.width));
+        root.setAlpha(prefs.getInt(Prefs.KEY_PANEL_OPACITY, Prefs.PANEL_OPACITY_DEFAULT) / 100f);
+        if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
     }
 
     private void chooseSide(Side s) {
@@ -163,7 +180,7 @@ public class FloatingPanel {
         root.post(() -> {
             int h = root.getHeight();
             if (h <= 0) h = 180;
-            lp.x = 16;
+            lp.x = Math.min(16, Math.max(0, screenWidth - lp.width));
             lp.y = Math.max(40, screenHeight - h - 200);
             try { wm.updateViewLayout(root, lp); } catch (Exception ignored) {}
         });
@@ -180,6 +197,7 @@ public class FloatingPanel {
     }
 
     public void detach() {
+        Prefs.get(ctx).unregisterOnSharedPreferenceChangeListener(appearanceListener);
         if (root != null) {
             try { wm.removeView(root); } catch (Exception ignored) {}
             root = null;

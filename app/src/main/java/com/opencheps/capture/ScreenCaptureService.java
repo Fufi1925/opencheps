@@ -1,5 +1,6 @@
 package com.opencheps.capture;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,6 +8,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -32,6 +34,8 @@ import com.opencheps.engine.StockfishEngine;
 import com.opencheps.overlay.ArrowOverlayView;
 import com.opencheps.overlay.FloatingPanel;
 import com.opencheps.overlay.OverlayService;
+import com.opencheps.ui.MainActivity;
+import com.opencheps.util.LocaleText;
 import com.opencheps.util.Prefs;
 import com.opencheps.util.Side;
 import com.opencheps.vision.BoardDetector;
@@ -54,6 +58,10 @@ public class ScreenCaptureService extends Service {
     public static boolean isRunning(){return running;}
     public static String getSessionStatus(){return sessionStatus;}
     public static String getSessionMove(){return sessionMove;}
+    private static final int CAPTURE_NOTIFICATION = 7;
+    private static final String LIVE_CHANNEL = "opencheps_live_status";
+    private static final String ACTION_MY_TURN = "com.opencheps.MY_TURN";
+    private static final String ACTION_OTHER_TURN = "com.opencheps.OTHER_TURN";
     private static final String CHANNEL_ID = "opencheps_capture";
 
     public static final String EXTRA_RESULT_CODE = "result_code";
@@ -74,6 +82,16 @@ public class ScreenCaptureService extends Service {
 
     private StockfishEngine  engine;
     private boolean engineReady;
+    private boolean systemStatus;
+    private volatile Side sessionTurn;
+    private Handler notificationHandler;
+    private String lastNotificationContent = "";
+    private final java.util.concurrent.atomic.AtomicBoolean notificationPending =
+            new java.util.concurrent.atomic.AtomicBoolean();
+    private final Runnable publishStatus = () -> {
+        notificationPending.set(false);
+        publishNotification();
+    };
     private PieceClassifier  classifier;
 
     private int captureW, captureH, density;
@@ -108,7 +126,16 @@ public class ScreenCaptureService extends Service {
             return START_NOT_STICKY;
         }
 
+        String action = intent.getAction();
+        if (ACTION_MY_TURN.equals(action) || ACTION_OTHER_TURN.equals(action)) {
+            if (running && systemStatus) confirmTurn(ACTION_MY_TURN.equals(action));
+            return START_NOT_STICKY;
+        }
         if (running) return START_NOT_STICKY;
+        sessionStatus = "Starting";
+        sessionMove = "";
+        systemStatus = Prefs.get(this).getBoolean(Prefs.KEY_SYSTEM_STATUS, false);
+        notificationHandler = new Handler(getMainLooper());
         startInForeground();
 
         int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
@@ -129,7 +156,7 @@ public class ScreenCaptureService extends Service {
             @Override public void onStop() { stopSelf(); }
         }, null);
 
-        running=true; sessionStatus="Starting"; sessionMove="";
+        running = true;
         Prefs.increment(this,Prefs.KEY_SESSIONS,1);
         workerThread = new HandlerThread("oc-worker", Thread.NORM_PRIORITY);
         workerThread.start();
@@ -167,6 +194,7 @@ public class ScreenCaptureService extends Service {
                         paused = isPaused;
                         if (isPaused) {
                             OverlayService.clearAll();
+                            panelEval("");
                             panelStatus("Paused");
                         } else {
                             lastEngineFen = "";
@@ -179,22 +207,13 @@ public class ScreenCaptureService extends Service {
                     }
                     @Override public void onStop() { stopSelf(); }
                     @Override public void onTurnConfirmed(boolean mine) {
-                        if (worker == null) return;
-                        worker.post(() -> {
-                            observedStm = mine ? userSide : (userSide == Side.WHITE ? Side.BLACK : Side.WHITE);
-                            manualTurnPending = true;
-                            candidateGrid = null;
-                            candidateRepeats = 0;
-                            lastEngineFen = "";
-                            currentArrows.clear();
-                            OverlayService.clearArrowsOnly();
-                            panelStatus(mine ? "Your turn confirmed" : "Opponent turn confirmed");
-                        });
+                        confirmTurn(mine);
                     }
                     @Override public void onRecalibrate() {
                         classifier.reset();
                         resetGameState();
                         OverlayService.clearAll();
+                        panelEval("");
                         panelStatus("Recalibrating · show starting position");
                     }
                     @Override public void onSideChange(Side newSide) {
@@ -205,6 +224,7 @@ public class ScreenCaptureService extends Service {
                             classifier.reset();
                             resetGameState();
                             OverlayService.clearAll();
+                            panelEval("");
                             panelStatus("Switched to " + newSide + " · recalibrate");
                         } else {
                             lastEngineFen = "";
@@ -216,6 +236,25 @@ public class ScreenCaptureService extends Service {
                 });
             }
         }, 400);
+    }
+
+    private void confirmTurn(boolean mine) {
+        if (worker == null) return;
+        worker.post(() -> {
+            observedStm = mine ? userSide : (userSide == Side.WHITE ? Side.BLACK : Side.WHITE);
+            manualTurnPending = true;
+            candidateGrid = null;
+            candidateRepeats = 0;
+            lastEngineFen = "";
+            currentArrows.clear();
+            clearMoveHint();
+            panelStatus(mine ? "Your turn confirmed" : "Opponent turn confirmed");
+        });
+    }
+
+    private void clearMoveHint() {
+        OverlayService.clearArrowsOnly();
+        if (!sessionMove.isEmpty()) panelEval("");
     }
 
     private void resetGameState() {
@@ -265,7 +304,7 @@ public class ScreenCaptureService extends Service {
             BoardDetector.Board board = BoardDetector.locate(bmp);
 
             if (board == null) {
-                OverlayService.clearArrowsOnly();
+                clearMoveHint();
                 lostBoardCount++;
                 if (lostBoardCount < LOST_BOARD_THRESHOLD) {
                     if (lostBoardCount == 1) panelStatus("Looking for board…");
@@ -289,7 +328,7 @@ public class ScreenCaptureService extends Service {
                 char[][] detectedGrid = classifier.bootstrapDuolingo(bmp, board, userSide);
                 if (detectedGrid == null) {
                     panelStatus("Duolingo board found · position unclear");
-                    OverlayService.clearArrowsOnly();
+                    clearMoveHint();
                     return;
                 }
                 confirmedGrid = detectedGrid;
@@ -335,7 +374,7 @@ public class ScreenCaptureService extends Service {
             }
 
             char[][] grid = classifier.classifyBoard(bmp, board);
-            if (grid == null) { OverlayService.clearArrowsOnly(); return; }
+            if (grid == null) { clearMoveHint(); return; }
             if (board.duolingo) { trackDuolingo(grid, board, bmp); return; }
 
             grid = repairWithMoveLogic(confirmedGrid, grid);
@@ -351,7 +390,7 @@ public class ScreenCaptureService extends Service {
                     repushCurrentArrows(board);
                     panelStatus("Your move (ready)");
                 } else {
-                    OverlayService.clearArrowsOnly();
+                    clearMoveHint();
                     panelStatus(observedStm == null ? "Select whose turn below" : observedStm + "'s turn — waiting");
                 }
                 return;
@@ -360,7 +399,7 @@ public class ScreenCaptureService extends Service {
             if (!gridsEqual(grid, candidateGrid)) {
                 candidateGrid = grid;
                 candidateRepeats = 1;
-                OverlayService.clearArrowsOnly();
+                clearMoveHint();
                 panelStatus("Saw change…");
                 return;
             }
@@ -386,7 +425,7 @@ public class ScreenCaptureService extends Service {
                 currentArrows.clear();
                 panelStatus("Two moves detected");
                 if (observedStm == userSide) queryEngineAndRender(board, bmp);
-                else OverlayService.clearArrowsOnly();
+                else clearMoveHint();
                 return;
             }
 
@@ -401,7 +440,7 @@ public class ScreenCaptureService extends Service {
                         candidateRepeats = 0;
                         panelStatus("Forced re-sync");
                         if (observedStm == userSide) queryEngineAndRender(board, bmp);
-                        else OverlayService.clearArrowsOnly();
+                        else clearMoveHint();
                     } else {
                         panelStatus("Position unclear · " + m.changeCount + " changed");
                     }
@@ -429,7 +468,7 @@ public class ScreenCaptureService extends Service {
             if (observedStm == userSide) {
                 queryEngineAndRender(board, bmp);
             } else {
-                OverlayService.clearArrowsOnly();
+                clearMoveHint();
                 currentArrows.clear();
                 lastDisplayedArrowFen = "";
                 panelStatus(observedStm == null ? "Select whose turn below" : observedStm + "'s turn — waiting");
@@ -470,7 +509,7 @@ public class ScreenCaptureService extends Service {
         if(m==null && recentFrames.size()==3) m=PositionTracker.match(tracked,majorityFrame(),userSide);
         if(m==null){
             pendingMatch=null;matchFrames=0;unknownFrames++;
-            if(unknownFrames>=3){OverlayService.clearArrowsOnly();panelEval("");}
+            if(unknownFrames>=3){clearMoveHint();}
             panelStatus(unknownFrames>=12?"Check position · use turn controls":"Checking board…");
             return;
         }
@@ -486,7 +525,7 @@ public class ScreenCaptureService extends Service {
         tracked=m.state;confirmedGrid=tracked.grid(userSide);observedStm=tracked.turn;
         Prefs.increment(this,Prefs.KEY_MOVES,m.plies);
         pendingMatch=null;matchFrames=0;recentFrames.clear();
-        lastEngineFen="";currentArrows.clear();OverlayService.clearArrowsOnly();panelEval("");
+        lastEngineFen="";currentArrows.clear();clearMoveHint();
         renderTracked(board,bitmap);
     }
 
@@ -505,7 +544,7 @@ public class ScreenCaptureService extends Service {
             if(!lastEngineFen.equals(fenOf(confirmedGrid))||currentArrows.isEmpty())queryEngineAndRender(board,bitmap);
             else {repushCurrentArrows(board);panelStatus("Your turn");}
         }else{
-            OverlayService.clearArrowsOnly();panelEval("");
+            clearMoveHint();
             panelStatus(observedStm==null?"Select whose turn below":"Opponent turn");
         }
     }
@@ -540,7 +579,7 @@ public class ScreenCaptureService extends Service {
             long t0 = System.currentTimeMillis();
             List<StockfishEngine.Pv> pvs = engine.topMoves(fen, think, multiPv);
             long dt = System.currentTimeMillis() - t0;
-            if (pvs.isEmpty()) { currentArrows.clear(); lastEngineFen = ""; OverlayService.clearArrowsOnly(); panelStatus("No move returned · retrying"); return; }
+            if (pvs.isEmpty()) { currentArrows.clear(); lastEngineFen = ""; clearMoveHint(); panelStatus("No move returned · retrying"); return; }
             currentArrows = buildArrows(pvs, board);
             lastDisplayedArrowFen = fen;
             OverlayService.pushArrows(currentArrows, boardBoundsOnScreen(board));
@@ -553,7 +592,7 @@ public class ScreenCaptureService extends Service {
             panelStatus("Your move (" + dt + " ms)");
         } catch (Exception e) {
             lastEngineFen = "";
-            OverlayService.clearArrowsOnly();
+            clearMoveHint();
             Log.w(TAG, "engine query failed", e);
             panelStatus("Engine query failed · retrying");
         }
@@ -563,6 +602,8 @@ public class ScreenCaptureService extends Service {
         if (currentArrows == null || currentArrows.isEmpty()) return;
         List<ArrowOverlayView.Arrow> rebuilt = rebuildArrowsForNewBounds(board);
         OverlayService.pushArrows(rebuilt, boardBoundsOnScreen(board));
+        if (sessionMove.isEmpty()) panelEval("Best move: " + formatUci(
+                currentArrows.get(0).label.replace("★ ", "")));
     }
 
     private List<ArrowOverlayView.Arrow> rebuildArrowsForNewBounds(BoardDetector.Board board) {
@@ -679,12 +720,15 @@ public class ScreenCaptureService extends Service {
 
     private void panelStatus(String s) {
         sessionStatus=s;
+        sessionTurn = confirmedGrid == null || paused || lostBoardCount > 0 ? null : observedStm;
+        scheduleNotification();
         FloatingPanel p = OverlayService.panel();
         if (p != null) p.setStatus(s);
     }
 
     private void panelEval(String s) {
         sessionMove=s==null?"":s;
+        scheduleNotification();
         FloatingPanel p = OverlayService.panel();
         if (p != null) p.setEval(s);
     }
@@ -736,34 +780,105 @@ public class ScreenCaptureService extends Service {
     }
 
     private void startInForeground() {
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(
-                    CHANNEL_ID, com.opencheps.util.LocaleText.wrap(this).getString(R.string.notif_channel),
-                    NotificationManager.IMPORTANCE_LOW);
-            nm.createNotificationChannel(ch);
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(
+                CHANNEL_ID, localized(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW));
+
+        if (systemStatus) {
+            NotificationChannel live = new NotificationChannel(
+                    LIVE_CHANNEL, localized(R.string.live_status), NotificationManager.IMPORTANCE_LOW);
+            manager.createNotificationChannel(live);
+            systemStatus = manager.areNotificationsEnabled()
+                    && (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        == PackageManager.PERMISSION_GRANTED)
+                    && manager.getNotificationChannel(LIVE_CHANNEL).getImportance() != NotificationManager.IMPORTANCE_NONE;
         }
-        Intent stopIntent = new Intent(this, ScreenCaptureService.class).setAction(ACTION_STOP);
-        PendingIntent stopPi = PendingIntent.getService(this, 1, stopIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle(com.opencheps.util.LocaleText.wrap(this).getString(R.string.notif_title))
-                .setContentText(com.opencheps.util.LocaleText.wrap(this).getString(R.string.notif_text))
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setOngoing(true)
-                .addAction(0, "Stop", stopPi)
-                .build();
+
+        Notification notification = systemStatus ? liveNotification(
+                localized(R.string.live_status), localized(R.string.notif_text), null)
+                : new NotificationCompat.Builder(this, CHANNEL_ID)
+                    .setContentTitle(localized(R.string.notif_title))
+                    .setContentText(localized(R.string.notif_text))
+                    .setSmallIcon(R.drawable.ic_notification_knight)
+                    .setOngoing(true)
+                    .addAction(0, localized(R.string.live_stop), serviceAction(ACTION_STOP, 1))
+                    .build();
 
         if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+            startForeground(CAPTURE_NOTIFICATION, notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
         } else {
-            startForeground(7, n);
+            startForeground(CAPTURE_NOTIFICATION, notification);
         }
-        startService(new Intent(this, com.opencheps.overlay.OverlayService.class));
+        startService(new Intent(this, OverlayService.class)
+                .putExtra(OverlayService.EXTRA_HIDE_PANEL, systemStatus));
+    }
+
+    private String localized(int stringId) {
+        return LocaleText.wrap(this).getString(stringId);
+    }
+
+    private PendingIntent serviceAction(String action, int requestCode) {
+        return PendingIntent.getService(this, requestCode,
+                new Intent(this, ScreenCaptureService.class).setAction(action),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private Notification liveNotification(String title, String detail, String chip) {
+        Intent openAnalysis = new Intent(this, MainActivity.class)
+                .setAction(MainActivity.ACTION_SHOW_ANALYSIS)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent open = PendingIntent.getActivity(this, 7, openAnalysis,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder builder = new Notification.Builder(this, LIVE_CHANNEL)
+                .setContentTitle(title)
+                .setContentText(detail)
+                .setStyle(new Notification.BigTextStyle().bigText(detail))
+                .setContentIntent(open)
+                .setSmallIcon(R.drawable.ic_notification_knight)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setOngoing(true)
+                .addAction(new Notification.Action.Builder(null, localized(R.string.live_my_turn),
+                        serviceAction(ACTION_MY_TURN, 2)).build())
+                .addAction(new Notification.Action.Builder(null, localized(R.string.live_other_turn),
+                        serviceAction(ACTION_OTHER_TURN, 3)).build())
+                .addAction(new Notification.Action.Builder(null, localized(R.string.live_stop),
+                        serviceAction(ACTION_STOP, 1)).build());
+        if (Build.VERSION.SDK_INT >= 36) {
+            builder.setRequestPromotedOngoing(true);
+            if (chip != null) builder.setShortCriticalText(chip);
+        }
+        return builder.build();
+    }
+
+    private void scheduleNotification() {
+        if (systemStatus && running && notificationHandler != null
+                && notificationPending.compareAndSet(false, true)) {
+            notificationHandler.postDelayed(publishStatus, 500);
+        }
+    }
+
+    private void publishNotification() {
+        if (!running || !systemStatus) return;
+        Side turn = sessionTurn;
+        String title = localized(turn == Side.WHITE ? R.string.live_white
+                : turn == Side.BLACK ? R.string.live_black : R.string.live_status);
+        String move = sessionMove;
+        String detail = LocaleText.status(this, sessionStatus);
+        if (!move.isEmpty()) detail = LocaleText.status(this, move) + " · " + detail;
+        String content = title + "\n" + detail;
+        if (content.equals(lastNotificationContent)) return;
+        lastNotificationContent = content;
+        String chip = turn == null ? null : localized(turn == Side.WHITE ? R.string.live_chip_white : R.string.live_chip_black);
+        getSystemService(NotificationManager.class).notify(CAPTURE_NOTIFICATION,
+                liveNotification(title, detail, chip));
     }
 
     @Override public void onDestroy() {
         running=false; sessionStatus="Idle"; sessionMove="";
+        if (notificationHandler != null) notificationHandler.removeCallbacks(publishStatus);
         if (worker != null) worker.removeCallbacksAndMessages(null);
         try { if (engine != null) engine.stop(); } catch (Exception ignored) {}
         if (virtualDisplay != null) virtualDisplay.release();

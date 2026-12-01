@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settingsBeta"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/dashboard_card"
+    android:layout_marginTop="12dp"
+    android:padding="16dp"
+    android:visibility="gone">
+
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/switchSystemStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="@string/live_status"
+        android:textColor="#FAFAFA" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/live_status_description"
+        android:textColor="#B4B4BD"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btnLiveNotifications"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:minHeight="48dp"
+        android:text="@string/live_notification_settings"
+        android:textAllCaps="false"
+        android:textColor="#FAFAFA"
+        android:backgroundTint="#27272A" />
+</LinearLayout>

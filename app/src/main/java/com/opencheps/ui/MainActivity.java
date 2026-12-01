@@ -39,6 +39,15 @@ import com.opencheps.util.LocalImage;
 import com.opencheps.util.Prefs;
 
 public class MainActivity extends AppCompatActivity {
+    public static final String ACTION_SHOW_ANALYSIS = "com.opencheps.SHOW_ANALYSIS";
+    private static final int[] HIGHLIGHT_COLORS = {
+        Prefs.HIGHLIGHT_COLOR_DEFAULT, 0xFF66BFFF, 0xFFFFCF68, 0xFFF4F4F5
+    };
+    private static final int[] HIGHLIGHT_LABELS = {
+        R.string.overlay_color_green, R.string.overlay_color_blue,
+        R.string.overlay_color_gold, R.string.overlay_color_white
+    };
+    private com.google.android.material.tabs.TabLayout settingsTabs;
     private Button btnOverlay,btnStart,btnStop;
     private TextView status,analysisStatus,analysisMove,thinkLabel,profileName,greeting;
     private TextView statSessions,statMoves,statAnalyses;
@@ -94,7 +103,10 @@ public class MainActivity extends AppCompatActivity {
         nav=findViewById(R.id.bottomNav);scroll=findViewById(R.id.pageScroll);
         thinkBar.setMax(2700);loadPrefs();
         nav.setOnItemSelectedListener(item->{showPage(item.getItemId());return true;});
-        nav.setSelectedItemId(state==null?R.id.navHome:state.getInt("tab",R.id.navHome));showPage(nav.getSelectedItemId());
+        nav.setSelectedItemId(ACTION_SHOW_ANALYSIS.equals(getIntent().getAction()) ? R.id.navAnalysis
+                : state == null ? R.id.navHome : state.getInt("tab", R.id.navHome));
+        showPage(nav.getSelectedItemId());
+        setupOverlaySettings(state);
         findViewById(R.id.profileSettings).setOnClickListener(v->nav.setSelectedItemId(R.id.navSettings));
         findViewById(R.id.btnProfilePosts).setOnClickListener(v->nav.setSelectedItemId(R.id.navPosts));
         btnOverlay.setOnClickListener(v->requestOverlay());
@@ -117,7 +129,11 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnDeleteProfile).setOnClickListener(v->confirm(tr("Remove local profile?"),tr("Your display name and profile picture will be removed. Local drafts remain."),()->{prefs.edit().remove(Prefs.KEY_PROFILE).remove(Prefs.KEY_ONBOARDED).remove(Prefs.KEY_AVATAR).apply();new File(getFilesDir(),"avatar.jpg").delete();updateAvatar();refresh();}));
         findViewById(R.id.btnResetStats).setOnClickListener(v->confirm(tr("Clear statistics?"),tr("Stored session, move and analysis counts will be removed."),()->{Prefs.resetStats(this);refresh();}));
         findViewById(R.id.btnResetSettings).setOnClickListener(v->confirm(tr("Reset preferences?"),tr("Engine, player and overlay settings will return to defaults."),()->{
-            prefs.edit().remove(Prefs.KEY_USER_SIDE).remove(Prefs.KEY_THINK_MS).remove(Prefs.KEY_MOVE_TEXT).remove(Prefs.KEY_TURN_CONTROLS).remove(Prefs.KEY_STATS).remove(Prefs.KEY_STATUS).remove(Prefs.KEY_SIDE).remove(Prefs.KEY_SOURCE).remove(Prefs.KEY_TARGET).apply();loadPrefs();loadExtraToggles();refresh();
+            prefs.edit().remove(Prefs.KEY_USER_SIDE).remove(Prefs.KEY_THINK_MS).remove(Prefs.KEY_MOVE_TEXT).remove(Prefs.KEY_TURN_CONTROLS).remove(Prefs.KEY_STATS).remove(Prefs.KEY_STATUS).remove(Prefs.KEY_SIDE).remove(Prefs.KEY_SOURCE).remove(Prefs.KEY_TARGET)
+                    .remove(Prefs.KEY_SYSTEM_STATUS).remove(Prefs.KEY_PANEL_WIDTH)
+                    .remove(Prefs.KEY_PANEL_OPACITY).remove(Prefs.KEY_HIGHLIGHT_COLOR)
+                    .remove(Prefs.KEY_HIGHLIGHT_WEIGHT).apply();
+            loadPrefs();loadExtraToggles();loadOverlayAppearance();refresh();
         }));
         findViewById(R.id.btnGithub).setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Fufi1925/opencheps")));}catch(Exception e){toast(tr("No browser available"));}});
         findViewById(R.id.btnLanguage).setOnClickListener(v->new AlertDialog.Builder(this).setTitle(tr("Choose language")).setItems(new String[]{"Deutsch",tr("English")},(d,i)->{prefs.edit().putString(Prefs.KEY_LANGUAGE,i==0?"de":"en").apply();recreate();}).show());
@@ -130,6 +146,105 @@ public class MainActivity extends AppCompatActivity {
         bindToggle(R.id.switchSource,Prefs.KEY_SOURCE);bindToggle(R.id.switchTarget,Prefs.KEY_TARGET);
         updateAvatar();renderPosts();
     }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (nav != null && ACTION_SHOW_ANALYSIS.equals(intent.getAction())) {
+            nav.setSelectedItemId(R.id.navAnalysis);
+        }
+    }
+
+    private void setupOverlaySettings(Bundle state) {
+        settingsTabs = findViewById(R.id.settingsTabs);
+        settingsTabs.addTab(settingsTabs.newTab().setText(R.string.settings_general));
+        settingsTabs.addTab(settingsTabs.newTab().setText("Beta"));
+        settingsTabs.addOnTabSelectedListener(new com.google.android.material.tabs.TabLayout.OnTabSelectedListener() {
+            @Override public void onTabSelected(com.google.android.material.tabs.TabLayout.Tab tab) {
+                boolean beta = tab.getPosition() == 1;
+                findViewById(R.id.settingsGeneral).setVisibility(beta ? View.GONE : View.VISIBLE);
+                findViewById(R.id.settingsBeta).setVisibility(beta ? View.VISIBLE : View.GONE);
+                scroll.scrollTo(0, 0);
+            }
+            @Override public void onTabUnselected(com.google.android.material.tabs.TabLayout.Tab tab) {}
+            @Override public void onTabReselected(com.google.android.material.tabs.TabLayout.Tab tab) {}
+        });
+        if (state != null && state.getBoolean("settingsBetaTab")) settingsTabs.selectTab(settingsTabs.getTabAt(1));
+
+        bindAppearanceSlider(R.id.panelWidth, R.id.panelWidthLabel, R.string.overlay_width,
+                Prefs.KEY_PANEL_WIDTH, 240, 344, 4);
+        bindAppearanceSlider(R.id.panelOpacity, R.id.panelOpacityLabel, R.string.overlay_opacity,
+                Prefs.KEY_PANEL_OPACITY, 40, 100, 5);
+        bindAppearanceSlider(R.id.highlightWeight, R.id.highlightWeightLabel, R.string.overlay_weight,
+                Prefs.KEY_HIGHLIGHT_WEIGHT, 50, 150, 5);
+        findViewById(R.id.highlightColor).setOnClickListener(v -> {
+            String[] labels = new String[HIGHLIGHT_LABELS.length];
+            for (int i = 0; i < labels.length; i++) labels[i] = getString(HIGHLIGHT_LABELS[i]);
+            new AlertDialog.Builder(this).setSingleChoiceItems(labels, highlightChoice(), (dialog, choice) -> {
+                prefs.edit().putInt(Prefs.KEY_HIGHLIGHT_COLOR, HIGHLIGHT_COLORS[choice]).apply();
+                updateHighlightColor();
+                dialog.dismiss();
+            }).setTitle(R.string.overlay_color_title).show();
+        });
+        SwitchCompat live = findViewById(R.id.switchSystemStatus);
+        live.setOnCheckedChangeListener((button, checked) -> {
+            if (binding) return;
+            prefs.edit().putBoolean(Prefs.KEY_SYSTEM_STATUS, checked).apply();
+            if (checked && android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+            }
+        });
+        findViewById(R.id.btnLiveNotifications).setOnClickListener(v ->
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
+        loadOverlayAppearance();
+    }
+
+    private void bindAppearanceSlider(int id, int labelId, int format, String key, int min, int max, int step) {
+        SeekBar slider = findViewById(id);
+        TextView label = findViewById(labelId);
+        slider.setMax((max - min) / step);
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                int value = min + progress * step;
+                label.setText(getString(format, value));
+                if (fromUser) prefs.edit().putInt(key, value).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+    }
+
+    private void setAppearanceSlider(int id, int labelId, int format, int value, int min, int step) {
+        ((SeekBar) findViewById(id)).setProgress((value - min) / step);
+        ((TextView) findViewById(labelId)).setText(getString(format, value));
+    }
+
+    private int highlightChoice() {
+        int selected = prefs.getInt(Prefs.KEY_HIGHLIGHT_COLOR, Prefs.HIGHLIGHT_COLOR_DEFAULT);
+        for (int i = 0; i < HIGHLIGHT_COLORS.length; i++) if (HIGHLIGHT_COLORS[i] == selected) return i;
+        return 0;
+    }
+
+    private void updateHighlightColor() {
+        Button button = findViewById(R.id.highlightColor);
+        button.setText(getString(R.string.overlay_color, getString(HIGHLIGHT_LABELS[highlightChoice()])));
+    }
+
+    private void loadOverlayAppearance() {
+        setAppearanceSlider(R.id.panelWidth, R.id.panelWidthLabel, R.string.overlay_width,
+                prefs.getInt(Prefs.KEY_PANEL_WIDTH, Prefs.PANEL_WIDTH_DEFAULT), 240, 4);
+        setAppearanceSlider(R.id.panelOpacity, R.id.panelOpacityLabel, R.string.overlay_opacity,
+                prefs.getInt(Prefs.KEY_PANEL_OPACITY, Prefs.PANEL_OPACITY_DEFAULT), 40, 5);
+        setAppearanceSlider(R.id.highlightWeight, R.id.highlightWeightLabel, R.string.overlay_weight,
+                prefs.getInt(Prefs.KEY_HIGHLIGHT_WEIGHT, Prefs.HIGHLIGHT_WEIGHT_DEFAULT), 50, 5);
+        updateHighlightColor();
+        binding = true;
+        ((SwitchCompat) findViewById(R.id.switchSystemStatus)).setChecked(
+                prefs.getBoolean(Prefs.KEY_SYSTEM_STATUS, false));
+        binding = false;
+    }
+
     private void showPage(int id){
         findViewById(R.id.pageHome).setVisibility(id==R.id.navHome?View.VISIBLE:View.GONE);
         findViewById(R.id.pageAnalysis).setVisibility(id==R.id.navAnalysis?View.VISIBLE:View.GONE);
@@ -181,6 +296,6 @@ public class MainActivity extends AppCompatActivity {
     private void toast(String text){Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}
     @Override protected void onResume(){super.onResume();if(nav==null)return;loadPrefs();loadExtraToggles();handler.removeCallbacks(ticker);handler.post(ticker);}
     @Override protected void onPause(){handler.removeCallbacks(ticker);super.onPause();}
-    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);if(nav==null)return;b.putInt("tab",nav.getSelectedItemId());b.putBoolean("imageForPost",imageForPost);b.putString("draftImage",draftImage);b.putString("draftText",draftText);}
+    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);if(nav==null)return;b.putInt("tab",nav.getSelectedItemId());if(settingsTabs!=null)b.putBoolean("settingsBetaTab",settingsTabs.getSelectedTabPosition()==1);b.putBoolean("imageForPost",imageForPost);b.putString("draftImage",draftImage);b.putString("draftText",draftText);}
     @Override protected void onDestroy(){handler.removeCallbacksAndMessages(null);super.onDestroy();}
 }

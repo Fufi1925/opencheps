@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView
+        android:id="@+id/panelWidthLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:textColor="#FAFAFA"
+        android:labelFor="@id/panelWidth" />
+    <SeekBar
+        android:id="@+id/panelWidth"
+        android:layout_width="match_parent"
+        android:layout_height="48dp" />
+    <TextView
+        android:id="@+id/panelOpacityLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#FAFAFA"
+        android:labelFor="@id/panelOpacity" />
+    <SeekBar
+        android:id="@+id/panelOpacity"
+        android:layout_width="match_parent"
+        android:layout_height="48dp" />
+    <TextView
+        android:id="@+id/highlightWeightLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#FAFAFA"
+        android:labelFor="@id/highlightWeight" />
+    <SeekBar
+        android:id="@+id/highlightWeight"
+        android:layout_width="match_parent"
+        android:layout_height="48dp" />
+    <Button
+        android:id="@+id/highlightColor"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:textColor="#FAFAFA"
+        android:backgroundTint="#27272A"
+        android:textAllCaps="false" />
+</merge>

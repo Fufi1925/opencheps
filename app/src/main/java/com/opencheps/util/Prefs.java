@@ -14,6 +14,16 @@ public class Prefs {
     public static final String KEY_PROFILE = "profile_name";
     public static final String KEY_ONBOARDED="profile_onboarded", KEY_AVATAR="avatar_choice", KEY_POSTS="local_posts";
     public static final String KEY_STATUS="overlay_status", KEY_SIDE="overlay_side", KEY_SOURCE="overlay_source", KEY_TARGET="overlay_target";
+    public static final String KEY_SYSTEM_STATUS = "system_status_beta";
+    public static final String KEY_PANEL_WIDTH = "panel_width";
+    public static final String KEY_PANEL_OPACITY = "panel_opacity";
+    public static final String KEY_HIGHLIGHT_COLOR = "highlight_color";
+    public static final String KEY_HIGHLIGHT_WEIGHT = "highlight_weight";
+    public static final int PANEL_WIDTH_DEFAULT = 292;
+    public static final int PANEL_OPACITY_DEFAULT = 100;
+    public static final int HIGHLIGHT_WEIGHT_DEFAULT = 100;
+    public static final int HIGHLIGHT_COLOR_DEFAULT = 0xFF50FF94;
+
     public static final String KEY_MOVE_TEXT = "show_move_text";
     public static final String KEY_TURN_CONTROLS = "show_turn_controls";
     public static final String KEY_STATS = "collect_stats";
