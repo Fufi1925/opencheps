@@ -1,0 +1,1 @@
+<resources><style name="NavigationIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator"><item name="android:color">#292929</item></style></resources>

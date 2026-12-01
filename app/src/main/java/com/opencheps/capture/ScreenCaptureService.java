@@ -48,6 +48,12 @@ import java.util.List;
 public class ScreenCaptureService extends Service {
 
     private static final String TAG = "OC/Capture";
+    private static volatile boolean running;
+    private static volatile String sessionStatus="Idle";
+    private static volatile String sessionMove="";
+    public static boolean isRunning(){return running;}
+    public static String getSessionStatus(){return sessionStatus;}
+    public static String getSessionMove(){return sessionMove;}
     private static final String CHANNEL_ID = "opencheps_capture";
 
     public static final String EXTRA_RESULT_CODE = "result_code";
@@ -102,6 +108,7 @@ public class ScreenCaptureService extends Service {
             return START_NOT_STICKY;
         }
 
+        if (running) return START_NOT_STICKY;
         startInForeground();
 
         int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
@@ -122,6 +129,8 @@ public class ScreenCaptureService extends Service {
             @Override public void onStop() { stopSelf(); }
         }, null);
 
+        running=true; sessionStatus="Starting"; sessionMove="";
+        Prefs.increment(this,Prefs.KEY_SESSIONS,1);
         workerThread = new HandlerThread("oc-worker", Thread.NORM_PRIORITY);
         workerThread.start();
         worker = new Handler(workerThread.getLooper());
@@ -475,6 +484,7 @@ public class ScreenCaptureService extends Service {
         int required=m.errors==0?2:3;
         if(matchFrames<required){panelStatus("Confirming move…");return;}
         tracked=m.state;confirmedGrid=tracked.grid(userSide);observedStm=tracked.turn;
+        Prefs.increment(this,Prefs.KEY_MOVES,m.plies);
         pendingMatch=null;matchFrames=0;recentFrames.clear();
         lastEngineFen="";currentArrows.clear();OverlayService.clearArrowsOnly();panelEval("");
         renderTracked(board,bitmap);
@@ -538,6 +548,7 @@ public class ScreenCaptureService extends Service {
             String evalStr = best.mate
                     ? "M" + Math.abs(plyToMate(best.cp))
                     : String.format("%+.2f", best.cp / 100.0);
+            Prefs.increment(this,Prefs.KEY_ANALYSES,1);
             panelEval("Best move: " + formatUci(best.uci));
             panelStatus("Your move (" + dt + " ms)");
         } catch (Exception e) {
@@ -667,11 +678,13 @@ public class ScreenCaptureService extends Service {
     }
 
     private void panelStatus(String s) {
+        sessionStatus=s;
         FloatingPanel p = OverlayService.panel();
         if (p != null) p.setStatus(s);
     }
 
     private void panelEval(String s) {
+        sessionMove=s==null?"":s;
         FloatingPanel p = OverlayService.panel();
         if (p != null) p.setEval(s);
     }
@@ -750,6 +763,7 @@ public class ScreenCaptureService extends Service {
     }
 
     @Override public void onDestroy() {
+        running=false; sessionStatus="Idle"; sessionMove="";
         if (worker != null) worker.removeCallbacksAndMessages(null);
         try { if (engine != null) engine.stop(); } catch (Exception ignored) {}
         if (virtualDisplay != null) virtualDisplay.release();

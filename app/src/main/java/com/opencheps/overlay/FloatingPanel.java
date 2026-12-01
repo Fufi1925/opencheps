@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import com.opencheps.R;
 import com.opencheps.util.Side;
+import com.opencheps.util.Prefs;
 
 public class FloatingPanel {
 
@@ -68,6 +69,10 @@ public class FloatingPanel {
         recalBtn.setOnClickListener(v -> {
             if (listener != null) listener.onRecalibrate();
         });
+        boolean turns=Prefs.get(ctx).getBoolean(Prefs.KEY_TURN_CONTROLS,true);
+        root.findViewById(R.id.turnMine).setVisibility(turns?View.VISIBLE:View.GONE);
+        root.findViewById(R.id.turnOther).setVisibility(turns?View.VISIBLE:View.GONE);
+        if(!turns) ((View)root.findViewById(R.id.turnMine).getParent()).setVisibility(View.GONE);
         root.findViewById(R.id.turnMine).setOnClickListener(v -> { if(listener!=null) listener.onTurnConfirmed(true); });
         root.findViewById(R.id.turnOther).setOnClickListener(v -> { if(listener!=null) listener.onTurnConfirmed(false); });
         sideWhiteTv.setOnClickListener(v -> chooseSide(Side.WHITE));
@@ -169,7 +174,7 @@ public class FloatingPanel {
     }
 
     public void setEval(String s) {
-        if (evalTv != null) evalTv.post(() -> { evalTv.setText(s == null ? "" : s); evalTv.setVisibility(s == null || s.isEmpty() ? View.GONE : View.VISIBLE); });
+        if (evalTv != null) evalTv.post(() -> { evalTv.setText(s == null ? "" : s); evalTv.setVisibility(s == null || s.isEmpty() || !Prefs.get(ctx).getBoolean(Prefs.KEY_MOVE_TEXT,true) ? View.GONE : View.VISIBLE); });
     }
 
     public void detach() {

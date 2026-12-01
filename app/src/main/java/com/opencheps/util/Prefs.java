@@ -10,6 +10,21 @@ public class Prefs {
     public  static final String KEY_THINK_MS  = "think_ms";
     public  static final String KEY_MULTIPV   = "multipv";
 
+    public static final String KEY_PROFILE = "profile_name";
+    public static final String KEY_MOVE_TEXT = "show_move_text";
+    public static final String KEY_TURN_CONTROLS = "show_turn_controls";
+    public static final String KEY_STATS = "collect_stats";
+    public static final String KEY_SESSIONS = "total_sessions";
+    public static final String KEY_MOVES = "recognized_moves";
+    public static final String KEY_ANALYSES = "total_analyses";
+    public static synchronized void increment(Context c, String key, int delta) {
+        SharedPreferences sp=get(c);
+        if(sp.getBoolean(KEY_STATS,true)) sp.edit().putLong(key,sp.getLong(key,0L)+delta).apply();
+    }
+    public static synchronized void resetStats(Context c) {
+        get(c).edit().remove(KEY_SESSIONS).remove(KEY_MOVES).remove(KEY_ANALYSES).apply();
+    }
+
     public static SharedPreferences get(Context c) {
         return c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
