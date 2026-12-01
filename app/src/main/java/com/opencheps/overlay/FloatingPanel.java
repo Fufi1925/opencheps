@@ -47,7 +47,7 @@ public class FloatingPanel {
     @SuppressLint("ClickableViewAccessibility")
     public void attach() {
         if (root != null) return;
-        root = LayoutInflater.from(ctx).inflate(R.layout.floating_panel, null);
+        root = LayoutInflater.from(com.opencheps.util.LocaleText.wrap(ctx)).inflate(R.layout.floating_panel, null);
         statusTv    = root.findViewById(R.id.panelStatus);
         evalTv      = root.findViewById(R.id.panelEval);
         sideWhiteTv = root.findViewById(R.id.sideWhite);
@@ -172,11 +172,11 @@ public class FloatingPanel {
     public boolean isPaused() { return paused; }
 
     public void setStatus(String s) {
-        if (statusTv != null) statusTv.post(() -> statusTv.setText(s));
+        if (statusTv != null) statusTv.post(() -> statusTv.setText(com.opencheps.util.LocaleText.status(ctx,s)));
     }
 
     public void setEval(String s) {
-        if (evalTv != null) evalTv.post(() -> { evalTv.setText(s == null ? "" : s); evalTv.setVisibility(s == null || s.isEmpty() || !Prefs.get(ctx).getBoolean(Prefs.KEY_MOVE_TEXT,true) ? View.GONE : View.VISIBLE); });
+        if (evalTv != null) evalTv.post(() -> { evalTv.setText(s == null ? "" : com.opencheps.util.LocaleText.status(ctx,s)); evalTv.setVisibility(s == null || s.isEmpty() || !Prefs.get(ctx).getBoolean(Prefs.KEY_MOVE_TEXT,true) ? View.GONE : View.VISIBLE); });
     }
 
     public void detach() {

@@ -739,7 +739,7 @@ public class ScreenCaptureService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(
-                    CHANNEL_ID, getString(R.string.notif_channel),
+                    CHANNEL_ID, com.opencheps.util.LocaleText.wrap(this).getString(R.string.notif_channel),
                     NotificationManager.IMPORTANCE_LOW);
             nm.createNotificationChannel(ch);
         }
@@ -747,8 +747,8 @@ public class ScreenCaptureService extends Service {
         PendingIntent stopPi = PendingIntent.getService(this, 1, stopIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle(getString(R.string.notif_title))
-                .setContentText(getString(R.string.notif_text))
+                .setContentTitle(com.opencheps.util.LocaleText.wrap(this).getString(R.string.notif_title))
+                .setContentText(com.opencheps.util.LocaleText.wrap(this).getString(R.string.notif_text))
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setOngoing(true)
                 .addAction(0, "Stop", stopPi)

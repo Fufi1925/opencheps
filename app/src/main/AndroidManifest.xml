@@ -15,6 +15,7 @@
         android:allowBackup="false"
         android:extractNativeLibs="true">
 
+        <activity android:name=".ui.SetupActivity" android:exported="false"/>
         <activity
             android:name=".ui.MainActivity"
             android:exported="true">
