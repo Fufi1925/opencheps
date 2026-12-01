@@ -1,64 +1,452 @@
 package com.opencheps.ui;
 
+import android.Manifest;
 import android.content.Intent;
-import android.os.Bundle;
-import android.os.Build;
-import android.provider.Settings;
-import android.net.Uri;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.text.InputFilter;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.*;
-import android.text.InputFilter;
-import androidx.appcompat.app.AppCompatActivity;
+import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+
 import com.opencheps.R;
+import com.opencheps.util.LocalImage;
 import com.opencheps.util.Prefs;
 
+import java.io.File;
+
 public class SetupActivity extends AppCompatActivity {
+    private static final int BACKGROUND = 0xFF0B1110;
+    private static final int SURFACE = 0xFF151E1B;
+    private static final int BORDER = 0xFF33443D;
+    private static final int MINT = 0xFF9DF3C9;
+    private static final int WHITE = 0xFFF2F8F5;
+    private static final int MUTED = 0xFFADBCB5;
+    private static final int[] AVATARS = {
+        R.drawable.brand_knight, R.drawable.avatar_0, R.drawable.avatar_1,
+        R.drawable.avatar_2, R.drawable.avatar_3, R.drawable.avatar_4
+    };
+
     private SharedPreferences prefs;
-    private int step=0;
-    private boolean de;
-    private LinearLayout body,root;
+    private int step;
+    private boolean german;
+    private LinearLayout body;
+    private LinearLayout footer;
     private EditText nameInput;
-    private final int[] avatars={R.drawable.brand_knight,R.drawable.avatar_0,R.drawable.avatar_1,R.drawable.avatar_2,R.drawable.avatar_3,R.drawable.avatar_4};
-    private final ActivityResultLauncher<String> notifications=registerForActivityResult(new ActivityResultContracts.RequestPermission(),ok->render());
-    private final ActivityResultLauncher<Intent> overlay=registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),r->render());
-    @Override protected void onCreate(Bundle b){
-        super.onCreate(b);prefs=Prefs.get(this);
-        if(prefs.getBoolean(Prefs.KEY_SETUP,false)){finishSetup();return;}
-        step=b==null?0:b.getInt("step",0);
-        de="de".equals(prefs.getString(Prefs.KEY_LANGUAGE,"en"));render();
+    private ImageView profileImage;
+    private final ImageView[] avatarChoices = new ImageView[AVATARS.length];
+
+    private final ActivityResultLauncher<String> notifications = registerForActivityResult(
+        new ActivityResultContracts.RequestPermission(), granted -> render());
+    private final ActivityResultLauncher<Intent> overlay = registerForActivityResult(
+        new ActivityResultContracts.StartActivityForResult(), result -> render());
+    private final ActivityResultLauncher<String> photo = registerForActivityResult(
+        new ActivityResultContracts.GetContent(), this::usePhoto);
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = Prefs.get(this);
+        if (prefs.getBoolean(Prefs.KEY_SETUP, false)) {
+            finishSetup();
+            return;
+        }
+        step = state == null ? 0 : state.getInt("step");
+        german = "de".equals(prefs.getString(Prefs.KEY_LANGUAGE, "en"));
+        getWindow().setStatusBarColor(BACKGROUND);
+        getWindow().setNavigationBarColor(BACKGROUND);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        render();
     }
-    private String t(String en,String german){return de?german:en;}
-    private int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
-    private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
-    private TextView text(String value,int size,int color){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(color);return v;}
-    private void gap(int height){View v=new View(this);body.addView(v,new LinearLayout.LayoutParams(1,dp(height)));}
-    private void heading(String title,String detail){TextView h=text(title,32,0xFFFAFAFA);h.setTypeface(Typeface.DEFAULT,Typeface.BOLD);body.addView(h);gap(10);body.addView(text(detail,16,0xFFA1A1AA));gap(24);}
-    private void button(String text,boolean primary,Runnable action){Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setTextColor(primary?Color.BLACK:Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(primary?0xFFF4F4F5:0xFF27272A));b.setMinHeight(dp(54));b.setOnClickListener(v->action.run());body.addView(b,new LinearLayout.LayoutParams(-1,-2));}
-    private void next(){step++;render();}
-    private void render(){
-        if(prefs==null||isFinishing())return;
-        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.BLACK);
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
-        body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(26),dp(32),dp(26),dp(28));scroll.addView(body);setContentView(root);
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.brand_knight);body.addView(logo,new LinearLayout.LayoutParams(dp(54),dp(54)));gap(24);
-        if(step==0){heading("Choose your language","Wähle deine Sprache · Select your language");button("Deutsch",false,()->choose("de"));button("English",false,()->choose("en"));return;}
-        LinearLayout progress=new LinearLayout(this);for(int i=1;i<=4;i++){View v=new View(this);v.setBackground(bg(i<=step?0xFFE4E4E7:0xFF292929,4));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(4),1);lp.setMargins(0,0,dp(5),0);progress.addView(v,lp);}body.addView(progress);gap(14);body.addView(text(t("STEP ","SCHRITT ")+step+" / 4",12,0xFFA1A1AA));gap(20);
-        if(step==1){heading(t("Welcome to OpenCheps","Willkommen bei OpenCheps"),t("A local chess analysis assistant powered by Stockfish 18. It recognises supported boards and shows one recommended move in an overlay.","Ein lokaler Schachassistent mit Stockfish 18. Er erkennt unterstützte Bretter und zeigt einen empfohlenen Zug im Overlay."));body.addView(text(t("Use it for practice or games where engine assistance is allowed.","Nutze ihn zum Üben oder in Partien, in denen Engine-Hilfe erlaubt ist."),15,0xFFA1A1AA));gap(24);button(t("Continue","Weiter"),true,this::next);}
-        else if(step==2){heading(t("Permissions","Berechtigungen"),t("You decide what to allow. Overlay is needed for analysis; notifications are optional. No screenshots are uploaded.","Du entscheidest, was du erlaubst. Das Overlay ist für die Analyse nötig, Benachrichtigungen sind optional. Screenshots werden nicht hochgeladen."));button(Settings.canDrawOverlays(this)?t("Overlay allowed","Overlay erlaubt"):t("Allow overlay","Overlay erlauben"),false,()->{if(!Settings.canDrawOverlays(this))overlay.launch(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));});boolean granted=Build.VERSION.SDK_INT<33||checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED;button(granted?t("Notifications allowed","Benachrichtigungen erlaubt"):t("Allow notifications","Benachrichtigungen erlauben"),false,()->{if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS);});gap(14);button(t("Continue","Weiter"),true,this::next);body.addView(text(t("You can change permissions later in Settings.","Berechtigungen kannst du später in den Einstellungen ändern."),13,0xFFA1A1AA));}
-        else if(step==3){heading(t("Make it yours","Dein Profil"),t("Choose a display name and an avatar. Your profile stays on this device.","Wähle einen Anzeigenamen und Avatar. Dein Profil bleibt auf diesem Gerät."));nameInput=new EditText(this);nameInput.setSingleLine(true);nameInput.setHint(t("Display name (optional)","Anzeigename (optional)"));nameInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(32)});nameInput.setText(prefs.getString(Prefs.KEY_PROFILE,""));body.addView(nameInput);gap(14);for(int row=0;row<2;row++){LinearLayout line=new LinearLayout(this);for(int col=0;col<3;col++){int i=row*3+col;ImageView image=new ImageView(this);image.setImageResource(avatars[i]);image.setPadding(dp(4),dp(4),dp(4),dp(4));image.setBackground(bg(i==prefs.getInt(Prefs.KEY_AVATAR,0)?0xFF83E8BB:0xFF242424,12));image.setContentDescription(t("Avatar ","Avatar ")+(i+1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(88),1);lp.setMargins(dp(4),dp(4),dp(4),dp(4));line.addView(image,lp);image.setOnClickListener(v->{saveName();prefs.edit().putInt(Prefs.KEY_AVATAR,i).apply();new java.io.File(getFilesDir(),"avatar.jpg").delete();render();});}body.addView(line);}gap(12);button(t("Continue","Weiter"),true,()->{saveName();next();});}
-        else{heading(t("You're ready","Alles bereit"),t("Open Home and start analysis. Android will ask for screen capture permission when you start. You can personalise your overlay in Settings.","Öffne Start und starte die Analyse. Android fragt dann nach der Bildschirmaufnahme. In den Einstellungen kannst du dein Overlay anpassen."));button(t("Open OpenCheps","OpenCheps öffnen"),true,this::finishSetup);}
-        gap(10);button(t("Back","Zurück"),false,()->{if(step==3)saveName();step=Math.max(0,step-1);render();});
+
+    private void render() {
+        if (prefs == null || isFinishing()) return;
+        nameInput = null;
+        profileImage = null;
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+
+        LinearLayout page = column();
+        page.setBackgroundColor(BACKGROUND);
+        page.setGravity(Gravity.CENTER_HORIZONTAL);
+        page.setPadding(dp(24), dp(18), dp(24), dp(24));
+        page.setFocusableInTouchMode(true);
+        scroll.addView(page);
+
+        // A maximum width keeps the layout readable in landscape and on tablets.
+        body = column();
+        footer = column();
+        int width = Math.min(dp(440), Math.max(1, getResources().getDisplayMetrics().widthPixels - dp(48)));
+        page.addView(body, new LinearLayout.LayoutParams(width, -2));
+        page.addView(new View(this), new LinearLayout.LayoutParams(1, dp(24), 1));
+        page.addView(footer, new LinearLayout.LayoutParams(width, -2));
+        setContentView(scroll);
+
+        header();
+        switch (step) {
+            case 0: showLanguage(); break;
+            case 1: showProfile(); break;
+            case 2: showPermissions(); break;
+            default: showReady();
+        }
     }
-    private void choose(String lang){prefs.edit().putString(Prefs.KEY_LANGUAGE,lang).apply();de="de".equals(lang);step=1;render();}
-    private void saveName(){if(nameInput!=null)prefs.edit().putString(Prefs.KEY_PROFILE,nameInput.getText().toString().trim()).apply();}
-    private void finishSetup(){prefs.edit().putBoolean(Prefs.KEY_SETUP,true).putBoolean(Prefs.KEY_ONBOARDED,true).apply();startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_NEW_TASK));finish();}
-    @Override protected void onSaveInstanceState(Bundle b){if(step==3)saveName();b.putInt("step",step);super.onSaveInstanceState(b);}
-    @Override public void onBackPressed(){if(step>0){if(step==3)saveName();step--;render();}else super.onBackPressed();}
+
+    private void header() {
+        LinearLayout row = row();
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.brand_knight);
+        row.addView(logo, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        TextView wordmark = label("OpenCheps", 17, WHITE);
+        bold(wordmark);
+        LinearLayout.LayoutParams wordmarkParams = new LinearLayout.LayoutParams(0, -2, 1);
+        wordmarkParams.leftMargin = dp(10);
+        row.addView(wordmark, wordmarkParams);
+        if (step > 0) {
+            TextView counter = label((step + 1) + " / 4", 14, MUTED);
+            counter.setContentDescription(t("Step ", "Schritt ") + (step + 1) + t(" of 4", " von 4"));
+            row.addView(counter);
+        }
+        body.addView(row);
+        gap(body, 16);
+
+        LinearLayout progress = row();
+        progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        for (int i = 0; i < 4; i++) {
+            View bar = new View(this);
+            bar.setBackground(shape(i <= step ? MINT : BORDER, 3, 0));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(3), 1);
+            if (i > 0) params.leftMargin = dp(6);
+            progress.addView(bar, params);
+        }
+        body.addView(progress);
+        gap(body, 26);
+    }
+
+    private void showLanguage() {
+        hero(false);
+        heading("Choose your language", "Wähle deine Sprache");
+        languageOption("Deutsch", R.drawable.setup_flag_de, "de");
+        gap(body, 10);
+        languageOption("English", R.drawable.setup_flag_en, "en");
+    }
+
+    private void languageOption(String name, int flagRes, String language) {
+        Button option = button(name, false, () -> {
+            prefs.edit().putString(Prefs.KEY_LANGUAGE, language).apply();
+            german = "de".equals(language);
+            advance();
+        });
+        option.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        android.graphics.drawable.Drawable flag = getDrawable(flagRes);
+        flag.setBounds(0, 0, dp(38), dp(26));
+        option.setCompoundDrawablesRelative(flag, null, null, null);
+        option.setCompoundDrawablePadding(dp(14));
+        body.addView(option);
+    }
+
+    private void showProfile() {
+        heading(t("Make it yours", "Mach es zu deinem."),
+            t("Choose a picture and a display name. Your profile stays on this device.",
+              "Wähle ein Bild und einen Anzeigenamen. Dein Profil bleibt auf diesem Gerät."));
+
+        LinearLayout preview = row();
+        preview.setBackground(shape(SURFACE, 24, BORDER));
+        preview.setPadding(dp(14), dp(14), dp(14), dp(14));
+        profileImage = new ImageView(this);
+        profileImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        profileImage.setBackground(shape(BACKGROUND, 50, 0));
+        profileImage.setClipToOutline(true);
+        preview.addView(profileImage, new LinearLayout.LayoutParams(dp(60), dp(60)));
+
+        LinearLayout field = column();
+        LinearLayout.LayoutParams fieldParams = new LinearLayout.LayoutParams(0, -2, 1);
+        fieldParams.leftMargin = dp(14);
+        preview.addView(field, fieldParams);
+        TextView nameLabel = label(t("Display name (optional)", "Anzeigename (optional)"), 13, MUTED);
+        field.addView(nameLabel);
+        nameInput = new EditText(this);
+        nameInput.setId(View.generateViewId());
+        nameLabel.setLabelFor(nameInput.getId());
+        nameInput.setSingleLine(true);
+        nameInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        nameInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(32)});
+        nameInput.setTextColor(WHITE);
+        nameInput.setHintTextColor(MUTED);
+        nameInput.setTextSize(18);
+        nameInput.setHint(t("Your name", "Dein Name"));
+        nameInput.setText(prefs.getString(Prefs.KEY_PROFILE, ""));
+        nameInput.setBackgroundColor(Color.TRANSPARENT);
+        nameInput.setPadding(0, dp(4), 0, dp(4));
+        nameInput.setMinHeight(dp(48));
+        nameInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        field.addView(nameInput, new LinearLayout.LayoutParams(-1, -2));
+        body.addView(preview);
+        gap(body, 18);
+
+        for (int start = 0; start < AVATARS.length; start += 3) {
+            LinearLayout choices = row();
+            choices.setGravity(Gravity.CENTER);
+            for (int i = start; i < start + 3; i++) {
+                final int choice = i;
+                ImageView avatar = new ImageView(this);
+                avatarChoices[i] = avatar;
+                avatar.setImageResource(AVATARS[i]);
+                avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                avatar.setPadding(dp(8), dp(8), dp(8), dp(8));
+                avatar.setContentDescription(t("Avatar ", "Avatar ") + (i + 1));
+                avatar.setFocusable(true);
+                avatar.setOnClickListener(v -> {
+                    prefs.edit().putInt(Prefs.KEY_AVATAR, choice).apply();
+                    new File(getFilesDir(), "avatar.jpg").delete();
+                    refreshAvatar();
+                });
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(60), dp(60));
+                params.setMargins(dp(10), 0, dp(10), dp(8));
+                choices.addView(avatar, params);
+            }
+            body.addView(choices);
+        }
+        refreshAvatar();
+        body.addView(button(t("Choose a photo", "Eigenes Foto wählen"), false,
+            () -> photo.launch("image/*")));
+        navigation(t("Continue", "Weiter"), this::advance);
+    }
+
+    private void refreshAvatar() {
+        int selected = prefs.getInt(Prefs.KEY_AVATAR, 0);
+        if (selected == -1) {
+            profileImage.setImageBitmap(BitmapFactory.decodeFile(new File(getFilesDir(), "avatar.jpg").getPath()));
+        } else {
+            profileImage.setImageResource(AVATARS[Math.max(0, Math.min(selected, AVATARS.length - 1))]);
+        }
+        for (int i = 0; i < avatarChoices.length; i++) {
+            ImageView avatar = avatarChoices[i];
+            avatar.setSelected(i == selected);
+            avatar.setBackground(interactive(i == selected ? 0xFF284437 : SURFACE, 50,
+                i == selected ? MINT : BORDER));
+        }
+    }
+
+    private void usePhoto(Uri uri) {
+        if (uri == null) return;
+        if (LocalImage.save(this, uri, "avatar.jpg")) {
+            prefs.edit().putInt(Prefs.KEY_AVATAR, -1).apply();
+            if (profileImage != null) refreshAvatar();
+        } else {
+            Toast.makeText(this, t("Couldn’t open this photo.", "Dieses Foto konnte nicht geöffnet werden."),
+                Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showPermissions() {
+        heading(t("Set up analysis", "Analyse einrichten"),
+            t("OpenCheps analyses the board on your device. Android asks before each screen capture session.",
+              "OpenCheps analysiert das Brett auf deinem Gerät. Android fragt vor jeder Bildschirmaufnahme nach."));
+        permission(t("Overlay", "Overlay"),
+            t("Shows move hints directly on the board.", "Zeigt Zughinweise direkt auf dem Brett."),
+            Settings.canDrawOverlays(this), () -> overlay.launch(new Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            gap(body, 12);
+            permission(t("Notifications", "Benachrichtigungen"),
+                t("Optional. See when analysis is running.", "Optional. Zeigt dir, wenn die Analyse läuft."),
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
+                () -> notifications.launch(Manifest.permission.POST_NOTIFICATIONS));
+        }
+        navigation(t("Continue", "Weiter"), this::advance);
+    }
+
+    private void permission(String title, String detail, boolean allowed, Runnable request) {
+        LinearLayout card = column();
+        card.setBackground(shape(SURFACE, 22, BORDER));
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        TextView caption = label(title, 18, WHITE);
+        bold(caption);
+        card.addView(caption);
+        gap(card, 4);
+        card.addView(label(detail, 14, MUTED));
+        gap(card, 10);
+        Button action = button(allowed ? t("✓  Allowed", "✓  Erlaubt") : t("Allow", "Erlauben"), false, request);
+        action.setContentDescription(title + ": " + action.getText());
+        if (allowed) {
+            action.setEnabled(false);
+            action.setTextColor(MINT);
+        }
+        card.addView(action);
+        body.addView(card);
+    }
+
+    private void showReady() {
+        hero(true);
+        heading(t("Ready to analyse", "Bereit für die Analyse"),
+            t("Open the app and start analysis when you’re ready. Use move hints for practice or where engine assistance is allowed.",
+              "Starte die Analyse, wenn du so weit bist. Nutze Zughinweise beim Üben oder wenn Engine-Hilfe erlaubt ist."));
+        navigation(t("Open OpenCheps", "OpenCheps öffnen"), this::finishSetup);
+    }
+
+    private void hero(boolean ready) {
+        ImageView artwork = new ImageView(this);
+        artwork.setImageResource(ready ? R.drawable.setup_ready : R.drawable.setup_board);
+        artwork.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xFF244637, 0xFF111C18});
+        background.setCornerRadius(dp(30));
+        artwork.setBackground(background);
+        artwork.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        body.addView(artwork, new LinearLayout.LayoutParams(-1, dp(152)));
+        gap(body, 22);
+    }
+
+    private void heading(String title, String detail) {
+        TextView heading = label(title, 34, WHITE);
+        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        heading.setLetterSpacing(-0.035f);
+        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+        body.addView(heading);
+        gap(body, 8);
+        TextView description = label(detail, 16, MUTED);
+        description.setLineSpacing(dp(2), 1);
+        body.addView(description);
+        gap(body, 22);
+    }
+
+    private void navigation(String title, Runnable action) {
+        footer.addView(button(title, true, action));
+        gap(footer, 6);
+        Button back = button(t("Back", "Zurück"), false, this::goBack);
+        back.setBackground(interactive(BACKGROUND, 28, 0));
+        footer.addView(back);
+    }
+
+    private Button button(String title, boolean primary, Runnable action) {
+        Button button = new Button(this);
+        button.setAllCaps(false);
+        button.setText(title);
+        button.setTextSize(16);
+        button.setTextColor(primary ? BACKGROUND : WHITE);
+        button.setLetterSpacing(0);
+        button.setMinHeight(dp(54));
+        button.setPadding(dp(18), dp(10), dp(18), dp(10));
+        button.setBackgroundTintList(null);
+        button.setBackground(interactive(primary ? MINT : SURFACE, 28, primary ? 0 : BORDER));
+        button.setStateListAnimator(null);
+        button.setOnClickListener(v -> action.run());
+        button.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        return button;
+    }
+
+    private GradientDrawable shape(int color, int radius, int stroke) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color);
+        background.setCornerRadius(dp(radius));
+        if (stroke != 0) background.setStroke(dp(1), stroke);
+        return background;
+    }
+
+    private RippleDrawable interactive(int color, int radius, int stroke) {
+        return new RippleDrawable(ColorStateList.valueOf(0x405CB993), shape(color, radius, stroke), null);
+    }
+
+    private TextView label(String value, int size, int color) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        return view;
+    }
+
+    private void bold(TextView view) {
+        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    }
+
+    private LinearLayout column() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        return layout;
+    }
+
+    private LinearLayout row() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setGravity(Gravity.CENTER_VERTICAL);
+        return layout;
+    }
+
+    private void gap(LinearLayout target, int height) {
+        target.addView(new View(this), new LinearLayout.LayoutParams(1, dp(height)));
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private String t(String english, String deutsch) {
+        return german ? deutsch : english;
+    }
+
+    private void saveName() {
+        if (nameInput != null) {
+            prefs.edit().putString(Prefs.KEY_PROFILE, nameInput.getText().toString().trim()).apply();
+        }
+    }
+
+    private void leaveStep() {
+        saveName();
+        if (nameInput != null) {
+            getSystemService(InputMethodManager.class).hideSoftInputFromWindow(nameInput.getWindowToken(), 0);
+        }
+    }
+
+    private void advance() {
+        leaveStep();
+        step++;
+        render();
+    }
+
+    private void goBack() {
+        leaveStep();
+        step--;
+        render();
+    }
+
+    private void finishSetup() {
+        prefs.edit().putBoolean(Prefs.KEY_SETUP, true).putBoolean(Prefs.KEY_ONBOARDED, true).apply();
+        startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK));
+        finish();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        saveName();
+        state.putInt("step", step);
+        super.onSaveInstanceState(state);
+    }
+
+    @Override public void onBackPressed() {
+        if (step > 0) goBack();
+        else super.onBackPressed();
+    }
 }

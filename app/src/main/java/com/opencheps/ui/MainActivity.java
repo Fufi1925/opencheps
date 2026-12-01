@@ -24,8 +24,6 @@ import android.widget.LinearLayout;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -37,6 +35,7 @@ import androidx.appcompat.widget.SwitchCompat;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.opencheps.R;
 import com.opencheps.capture.ScreenCaptureService;
+import com.opencheps.util.LocalImage;
 import com.opencheps.util.Prefs;
 
 public class MainActivity extends AppCompatActivity {
@@ -59,7 +58,7 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String> photoPicker=registerForActivityResult(new ActivityResultContracts.GetContent(),uri->{
         if(uri==null){if(imageForPost)composePost();return;}
         String filename=imageForPost?"post_"+java.util.UUID.randomUUID()+".jpg":"avatar.jpg";
-        if(!saveImage(uri,filename)){toast(tr("Unable to read image"));if(imageForPost)composePost();return;}
+        if(!LocalImage.save(this, uri, filename)){toast(tr("Unable to read image"));if(imageForPost)composePost();return;}
         if(imageForPost){if(!draftImage.isEmpty())new File(getFilesDir(),draftImage).delete();draftImage=filename;composePost();}
         else{prefs.edit().putInt(Prefs.KEY_AVATAR,-1).apply();updateAvatar();}
     });
@@ -170,9 +169,6 @@ public class MainActivity extends AppCompatActivity {
     private Button action(String title,Runnable run){Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setOnClickListener(v->run.run());return b;}
     private void updateAvatar(){ImageView v=findViewById(R.id.profileAvatar);int n=prefs.getInt(Prefs.KEY_AVATAR,0);File f=new File(getFilesDir(),"avatar.jpg");if(n==-1&&f.exists())v.setImageBitmap(BitmapFactory.decodeFile(f.getPath()));else v.setImageResource(AVATARS[Math.max(0,Math.min(n,AVATARS.length-1))]);}
     private void chooseAvatar(){BottomSheetDialog dialog=new BottomSheetDialog(this);LinearLayout l=sheetBody();l.addView(heading(tr("Profile picture")));l.addView(detail(tr("Choose a preset or a photo from your device.")));LinearLayout row=new LinearLayout(this);for(int i=0;i<AVATARS.length;i++){final int index=i;ImageView image=new ImageView(this);image.setImageResource(AVATARS[i]);image.setContentDescription("Avatar "+(i+1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(60),1);lp.setMargins(dp(3),0,dp(3),0);row.addView(image,lp);image.setOnClickListener(v->{prefs.edit().putInt(Prefs.KEY_AVATAR,index).apply();new File(getFilesDir(),"avatar.jpg").delete();updateAvatar();dialog.dismiss();});}l.addView(row);l.addView(action(tr("Choose photo"),()->{dialog.dismiss();imageForPost=false;photoPicker.launch("image/*");}));dialog.setContentView(l);dialog.show();}
-    private boolean saveImage(Uri uri,String filename){
-        try{BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,o);}if(o.outWidth<=0||o.outHeight<=0)return false;int sample=1;while(Math.max(o.outWidth,o.outHeight)/sample>1200)sample*=2;o.inJustDecodeBounds=false;o.inSampleSize=sample;Bitmap b;try(InputStream in=getContentResolver().openInputStream(uri)){b=BitmapFactory.decodeStream(in,null,o);}if(b==null)return false;File temp=new File(getFilesDir(),filename+".tmp");boolean ok;try(FileOutputStream out=new FileOutputStream(temp)){ok=b.compress(Bitmap.CompressFormat.JPEG,88,out);}b.recycle();if(!ok){temp.delete();return false;}return temp.renameTo(new File(getFilesDir(),filename));}catch(Exception e){return false;}
-    }
     private JSONArray posts(){try{return new JSONArray(prefs.getString(Prefs.KEY_POSTS,"[]"));}catch(Exception e){return new JSONArray();}}
     private String draftText="";
     private void composePost(){BottomSheetDialog dialog=new BottomSheetDialog(this);LinearLayout l=sheetBody();l.addView(heading(tr("Create post")));l.addView(detail(tr("Private local draft. Public uploads are coming soon.")));EditText body=new EditText(this);body.setHint(tr("Write something…"));body.setText(draftText);body.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});l.addView(body);if(!draftImage.isEmpty()){ImageView image=new ImageView(this);image.setImageBitmap(BitmapFactory.decodeFile(new File(getFilesDir(),draftImage).getPath()));image.setAdjustViewBounds(true);image.setMaxHeight(dp(200));l.addView(image);}l.addView(action(tr("Choose image"),()->{draftText=body.getText().toString();dialog.dismiss();imageForPost=true;photoPicker.launch("image/*");}));l.addView(action(tr("Save locally"),()->{String text=body.getText().toString().trim();if(text.isEmpty()&&draftImage.isEmpty()){body.setError(tr("Add text or a picture"));return;}try{JSONArray a=posts();JSONObject item=new JSONObject();item.put("text",text);item.put("image",draftImage);item.put("time",System.currentTimeMillis());a.put(item);prefs.edit().putString(Prefs.KEY_POSTS,a.toString()).apply();draftImage="";draftText="";dialog.dismiss();renderPosts();}catch(Exception e){toast(tr("Unable to save draft"));}}));l.addView(action(tr("Discard"),()->{if(!draftImage.isEmpty())new File(getFilesDir(),draftImage).delete();draftImage="";draftText="";dialog.dismiss();}));dialog.setContentView(l);dialog.show();}
