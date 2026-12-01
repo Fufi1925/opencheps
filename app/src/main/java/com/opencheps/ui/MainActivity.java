@@ -34,7 +34,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
-import androidx.core.app.ActivityCompat;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.opencheps.R;
 import com.opencheps.capture.ScreenCaptureService;
@@ -81,7 +80,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);setContentView(R.layout.activity_main);
-        prefs=Prefs.get(this);mpm=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
+        prefs=Prefs.get(this);
+        if(state!=null){imageForPost=state.getBoolean("imageForPost");draftImage=state.getString("draftImage","");draftText=state.getString("draftText","");}
+        mpm=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
         btnOverlay=findViewById(R.id.btnOverlay);btnStart=findViewById(R.id.btnStart);btnStop=findViewById(R.id.btnStop);
         status=findViewById(R.id.status);analysisStatus=findViewById(R.id.analysisStatus);analysisMove=findViewById(R.id.analysisMove);
         thinkLabel=findViewById(R.id.thinkLabel);profileName=findViewById(R.id.profileName);greeting=findViewById(R.id.greeting);
@@ -118,7 +119,7 @@ public class MainActivity extends AppCompatActivity {
         }));
         findViewById(R.id.btnGithub).setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Fufi1925/opencheps")));}catch(Exception e){toast("No browser available");}});
         findViewById(R.id.btnAvatar).setOnClickListener(v->chooseAvatar());
-        findViewById(R.id.btnNewPost).setOnClickListener(v->{draftImage="";draftText="";composePost();});
+        findViewById(R.id.btnNewPost).setOnClickListener(v->composePost());
         findViewById(R.id.btnLogin).setOnClickListener(v->toast("Sign in · Coming soon"));
         findViewById(R.id.btnRegister).setOnClickListener(v->toast("Register · Coming soon"));
         findViewById(R.id.btnNotifications).setOnClickListener(v->startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName())));
@@ -165,13 +166,19 @@ public class MainActivity extends AppCompatActivity {
     private void showOnboarding(){
         if(onboarding!=null&&onboarding.isShowing())return;
         onboarding=new BottomSheetDialog(this);
-        LinearLayout l=sheetBody();l.addView(heading("Welcome to OpenCheps"));l.addView(detail("1 / 2 · Set up your local profile. No online account is needed."));
+        LinearLayout l=sheetBody();l.addView(heading("Welcome to OpenCheps"));l.addView(detail("1 / 3 · Set up your local profile. No online account is needed."));
         EditText name=new EditText(this);name.setSingleLine(true);name.setHint("Display name");name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(32)});name.setText(prefs.getString(Prefs.KEY_PROFILE,""));l.addView(name);
-        l.addView(action("Continue",()->{String n=name.getText().toString().trim();if(n.isEmpty()){name.setError("Enter a display name");return;}prefs.edit().putString(Prefs.KEY_PROFILE,n).apply();onboarding.dismiss();permissionSheet();}));
+        l.addView(action("Continue",()->{String n=name.getText().toString().trim();if(n.isEmpty()){name.setError("Enter a display name");return;}prefs.edit().putString(Prefs.KEY_PROFILE,n).apply();onboarding.dismiss();avatarSheet();}));
         l.addView(action("Not now",()->onboarding.dismiss()));onboarding.setContentView(l);onboarding.show();
     }
+    private void avatarSheet(){
+        onboarding=new BottomSheetDialog(this);LinearLayout l=sheetBody();l.addView(heading("Choose an avatar"));l.addView(detail("2 / 3 · Pick a suggested profile picture. You can also use your own photo later."));
+        LinearLayout row=new LinearLayout(this);
+        for(int i=0;i<AVATARS.length;i++){final int index=i;ImageView image=new ImageView(this);image.setImageResource(AVATARS[i]);image.setContentDescription("Select avatar "+(i+1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(60),1);lp.setMargins(dp(3),0,dp(3),0);row.addView(image,lp);image.setOnClickListener(v->{prefs.edit().putInt(Prefs.KEY_AVATAR,index).apply();new File(getFilesDir(),"avatar.jpg").delete();updateAvatar();onboarding.dismiss();permissionSheet();});}
+        l.addView(row);l.addView(action("Keep current avatar",()->{onboarding.dismiss();permissionSheet();}));onboarding.setContentView(l);onboarding.show();
+    }
     private void permissionSheet(){
-        onboarding=new BottomSheetDialog(this);LinearLayout l=sheetBody();l.addView(heading("Permissions"));l.addView(detail("2 / 2 · Overlay is needed for analysis. Notifications are optional. Android asks separately for screen capture when you start a session."));
+        onboarding=new BottomSheetDialog(this);LinearLayout l=sheetBody();l.addView(heading("Permissions"));l.addView(detail("3 / 3 · Overlay is needed for analysis. Notifications are optional. Android asks separately for screen capture when you start a session."));
         l.addView(action("Allow overlay",()->requestOverlay()));
         l.addView(action("Allow notifications",()->{if(Build.VERSION.SDK_INT>=33)notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS);else toast("Notifications are managed by Android settings");}));
         l.addView(action("Finish setup",()->{prefs.edit().putBoolean(Prefs.KEY_ONBOARDED,true).apply();onboarding.dismiss();refresh();}));
@@ -194,6 +201,6 @@ public class MainActivity extends AppCompatActivity {
     private void toast(String text){Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}
     @Override protected void onResume(){super.onResume();loadPrefs();loadExtraToggles();handler.removeCallbacks(ticker);handler.post(ticker);}
     @Override protected void onPause(){handler.removeCallbacks(ticker);super.onPause();}
-    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("tab",nav.getSelectedItemId());}
+    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("tab",nav.getSelectedItemId());b.putBoolean("imageForPost",imageForPost);b.putString("draftImage",draftImage);b.putString("draftText",draftText);}
     @Override protected void onDestroy(){handler.removeCallbacksAndMessages(null);super.onDestroy();}
 }
