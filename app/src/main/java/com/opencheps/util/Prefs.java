@@ -7,6 +7,7 @@ public class Prefs {
 
     private static final String FILE = "opencheps";
     public  static final String KEY_USER_SIDE = "user_side";
+    public static final String AUTO_SIDE = "auto";
     public  static final String KEY_THINK_MS  = "think_ms";
     public  static final String KEY_MULTIPV   = "multipv";
 
