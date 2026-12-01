@@ -159,9 +159,14 @@ public class FloatingPanel {
                 sideWhiteTv.setTextColor(0xFF09090B);
                 sideBlackTv.setBackgroundResource(R.drawable.pill_unselected);
                 sideBlackTv.setTextColor(0xFFD4D4D8);
-            } else {
+            } else if (userSide == Side.BLACK) {
                 sideBlackTv.setBackgroundResource(R.drawable.pill_black);
                 sideBlackTv.setTextColor(0xFF09090B);
+                sideWhiteTv.setBackgroundResource(R.drawable.pill_unselected);
+                sideWhiteTv.setTextColor(0xFFD4D4D8);
+            } else {
+                sideBlackTv.setBackgroundResource(R.drawable.pill_unselected);
+                sideBlackTv.setTextColor(0xFFD4D4D8);
                 sideWhiteTv.setBackgroundResource(R.drawable.pill_unselected);
                 sideWhiteTv.setTextColor(0xFFD4D4D8);
             }

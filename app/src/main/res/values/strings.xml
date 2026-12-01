@@ -97,4 +97,25 @@
     <string name="live_other_turn">Opponent turn</string>
     <string name="live_stop">Stop</string>
     <string name="overlay_color_title">Highlight colour</string>
+    <string name="home_instruction">Open a chessboard at the starting position so OpenCheps can detect your colour.</string>
+    <string name="home_quick">Quick access</string>
+    <string name="analysis_subtitle">Your current session and activity on this device.</string>
+    <string name="analysis_session">Current session</string>
+    <string name="analysis_stats">Local activity</string>
+    <string name="analysis_engine">Engine</string>
+    <string name="posts_drafts">Drafts</string>
+    <string name="profile_manage">Manage profile</string>
+    <string name="settings_subtitle">Set up board recognition and choose what appears during analysis.</string>
+    <string name="settings_play">Player and engine</string>
+    <string name="settings_phone">Language and permissions</string>
+    <string name="settings_data">Data and reset</string>
+    <string name="settings_about">About OpenCheps</string>
+    <string name="settings_overlay_tab">Overlay</string>
+    <string name="settings_panel">Panel controls</string>
+    <string name="settings_panel_timing">Control visibility changes apply from the next session.</string>
+    <string name="settings_appearance">Size and appearance</string>
+    <string name="settings_board">Board highlights</string>
+    <string name="settings_show_highlights">Show board highlights</string>
+    <string name="side_auto">Auto</string>
+    <string name="side_help">Auto uses the colour at the bottom of the board. If recognition is uncertain, show the starting position or choose a colour here. Changes apply from the next session.</string>
 </resources>

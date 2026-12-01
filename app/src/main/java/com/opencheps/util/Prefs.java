@@ -17,12 +17,13 @@ public class Prefs {
     public static final String KEY_SYSTEM_STATUS = "system_status_beta";
     public static final String KEY_PANEL_WIDTH = "panel_width";
     public static final String KEY_PANEL_OPACITY = "panel_opacity";
+    public static final String KEY_SHOW_HIGHLIGHTS = "show_board_highlights";
     public static final String KEY_HIGHLIGHT_COLOR = "highlight_color";
     public static final String KEY_HIGHLIGHT_WEIGHT = "highlight_weight";
     public static final int PANEL_WIDTH_DEFAULT = 292;
     public static final int PANEL_OPACITY_DEFAULT = 100;
     public static final int HIGHLIGHT_WEIGHT_DEFAULT = 100;
-    public static final int HIGHLIGHT_COLOR_DEFAULT = 0xFF50FF94;
+    public static final int HIGHLIGHT_COLOR_DEFAULT = 0xFFF4F4F5;
 
     public static final String KEY_MOVE_TEXT = "show_move_text";
     public static final String KEY_TURN_CONTROLS = "show_turn_controls";
@@ -43,11 +44,16 @@ public class Prefs {
     }
 
     public static String userSide(Context c) {
-        return get(c).getString(KEY_USER_SIDE, "w");
+        return get(c).getString(KEY_USER_SIDE, AUTO_SIDE);
     }
 
     public static void setUserSide(Context c, String side) {
         get(c).edit().putString(KEY_USER_SIDE, side).apply();
+    }
+
+    public static int highlightColor(Context c) {
+        int color = get(c).getInt(KEY_HIGHLIGHT_COLOR, HIGHLIGHT_COLOR_DEFAULT);
+        return color == 0xFF50FF94 ? HIGHLIGHT_COLOR_DEFAULT : color;
     }
 
     public static int thinkMs(Context c) { return get(c).getInt(KEY_THINK_MS, 1500); }

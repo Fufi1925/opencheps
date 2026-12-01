@@ -26,8 +26,9 @@ jobs:
       - name: Run chess position regression tests
         run: |
           mkdir -p /tmp/opencheps-tests
-          javac -d /tmp/opencheps-tests app/src/main/java/com/opencheps/util/Side.java app/src/main/java/com/opencheps/vision/PositionTracker.java tests/PositionTrackerTest.java
+          javac -d /tmp/opencheps-tests app/src/main/java/com/opencheps/util/Side.java app/src/main/java/com/opencheps/vision/PositionTracker.java app/src/main/java/com/opencheps/vision/{BoardOrientation,FenBuilder}.java tests/{PositionTrackerTest,BoardOrientationTest}.java
           java -cp /tmp/opencheps-tests PositionTrackerTest
+          java -cp /tmp/opencheps-tests com.opencheps.vision.BoardOrientationTest
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3

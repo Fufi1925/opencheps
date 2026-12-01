@@ -106,7 +106,8 @@ public class ScreenCaptureService extends Service {
     private char[][] lastRaw;
     private final java.util.ArrayDeque<char[][]> recentFrames = new java.util.ArrayDeque<>();
 
-    private Side userSide = Side.WHITE;
+    private volatile Side userSide;
+    private boolean automaticSide;
 
     private char[][] confirmedGrid;
     private char[][] candidateGrid;
@@ -142,7 +143,8 @@ public class ScreenCaptureService extends Service {
         Intent data = intent.getParcelableExtra(EXTRA_RESULT_DATA);
         String sideStr = intent.getStringExtra(EXTRA_USER_SIDE);
         if (sideStr == null) sideStr = Prefs.userSide(this);
-        userSide = "b".equals(sideStr) ? Side.BLACK : Side.WHITE;
+        automaticSide = Prefs.AUTO_SIDE.equals(sideStr);
+        userSide = automaticSide ? null : "b".equals(sideStr) ? Side.BLACK : Side.WHITE;
 
         MediaProjectionManager mpm =
                 (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
@@ -169,7 +171,7 @@ public class ScreenCaptureService extends Service {
             try {
                 engine.start(getApplicationContext());
                 engineReady = true;
-                panelStatus("Engine ready · playing as " + userSide);
+                panelStatus(userSide == null ? "Looking for board orientation…" : "Engine ready · playing as " + userSide);
             } catch (Exception e) {
                 Log.e(TAG, "engine start failed", e);
                 panelStatus("Engine error: " + e.getMessage());
@@ -179,7 +181,7 @@ public class ScreenCaptureService extends Service {
         setupVirtualDisplay();
         wirePanel();
         worker.postDelayed(sampleLoop, 1000);
-        panelStatus("Starting as " + userSide);
+        panelStatus(userSide == null ? "Looking for board orientation…" : "Starting as " + userSide);
         return START_NOT_STICKY;
     }
 
@@ -210,37 +212,51 @@ public class ScreenCaptureService extends Service {
                         confirmTurn(mine);
                     }
                     @Override public void onRecalibrate() {
-                        classifier.reset();
-                        resetGameState();
-                        OverlayService.clearAll();
-                        panelEval("");
-                        panelStatus("Recalibrating · show starting position");
+                        worker.post(() -> {
+                            if (automaticSide) updatePlayerSide(null);
+                            resetCalibration();
+                            panelStatus("Recalibrating · show starting position");
+                        });
                     }
                     @Override public void onSideChange(Side newSide) {
-                        userSide = newSide;
-                        Prefs.setUserSide(getApplicationContext(),
-                                newSide == Side.BLACK ? "b" : "w");
-                        if (classifier.isTrained() && classifier.bootstrapSide() != newSide) {
-                            classifier.reset();
-                            resetGameState();
-                            OverlayService.clearAll();
-                            panelEval("");
+                        worker.post(() -> {
+                            automaticSide = false;
+                            updatePlayerSide(newSide);
+                            Prefs.setUserSide(getApplicationContext(),
+                                    newSide == Side.BLACK ? "b" : "w");
+                            resetCalibration();
                             panelStatus("Switched to " + newSide + " · recalibrate");
-                        } else {
-                            lastEngineFen = "";
-                            lastDisplayedArrowFen = "";
-                            observedStm = newSide;
-                            panelStatus("Now playing " + newSide);
-                        }
+                        });
                     }
                 });
             }
         }, 400);
     }
 
+    private void updatePlayerSide(Side side) {
+        userSide = side;
+        FloatingPanel panel = OverlayService.panel();
+        if (panel != null) panel.setUserSide(side);
+    }
+
+    private void resetCalibration() {
+        classifier.reset();
+        resetGameState();
+        observedStm = Side.WHITE;
+        manualTurnPending = false;
+        candidateGrid = null;
+        candidateRepeats = 0;
+        lastEngineFen = "";
+        lastDisplayedArrowFen = "";
+        currentArrows.clear();
+        OverlayService.clearAll();
+        panelEval("");
+    }
+
     private void confirmTurn(boolean mine) {
         if (worker == null) return;
         worker.post(() -> {
+            if (userSide == null) return;
             observedStm = mine ? userSide : (userSide == Side.WHITE ? Side.BLACK : Side.WHITE);
             manualTurnPending = true;
             candidateGrid = null;
@@ -327,10 +343,11 @@ public class ScreenCaptureService extends Service {
             if (!classifier.isTrained() && board.duolingo) {
                 char[][] detectedGrid = classifier.bootstrapDuolingo(bmp, board, userSide);
                 if (detectedGrid == null) {
-                    panelStatus("Duolingo board found · position unclear");
+                    panelStatus(userSide == null ? "Show the starting position or choose a colour" : "Duolingo board found · position unclear");
                     clearMoveHint();
                     return;
                 }
+                updatePlayerSide(classifier.bootstrapSide());
                 confirmedGrid = detectedGrid;
                 if (!manualTurnPending) observedStm = gridsEqual(confirmedGrid, startingGridFor(userSide)) ? Side.WHITE : null;
                 manualTurnPending = false;
@@ -353,6 +370,7 @@ public class ScreenCaptureService extends Service {
                     return;
                 }
                 Side detected = classifier.bootstrapSide();
+                if (automaticSide) updatePlayerSide(detected);
                 if (detected != userSide) {
                     classifier.reset();
                     panelStatus("Board shows " + detected + " — flip or change colour");

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/pageProfile" android:visibility="gone">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_45" android:textSize="32sp" android:textColor="#F4F4F5" android:fontFamily="sans-serif-medium" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_48" android:textSize="15sp" android:textColor="#B0B0B9" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp" android:padding="16dp" android:background="@drawable/dashboard_card">
+    <ImageView android:id="@+id/profileAvatar" android:layout_width="94dp" android:layout_height="94dp" android:src="@drawable/brand_knight" android:contentDescription="@string/ui_46" android:layout_gravity="center_horizontal" android:background="@drawable/avatar_bg" android:clipToOutline="true" android:scaleType="centerCrop" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/profileName"  android:text="@string/ui_47" android:textSize="23sp" android:textColor="#F4F4F5" android:fontFamily="sans-serif-medium" android:gravity="center" />
+    <Button android:id="@+id/btnEditProfile" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_49" android:textAllCaps="false" android:backgroundTint="#303037" android:textColor="#F4F4F5" />
+    <Button android:id="@+id/btnAvatar" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_50" android:textAllCaps="false" android:backgroundTint="#303037" android:textColor="#F4F4F5" />
+</LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp" android:padding="16dp" android:background="@drawable/dashboard_card">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/posts_drafts" android:textSize="19sp" android:textColor="#F4F4F5" android:fontFamily="sans-serif-medium" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/profilePostCount"  android:text="@string/ui_51" android:textSize="15sp" android:textColor="#B0B0B9" />
+    <Button android:id="@+id/btnProfilePosts" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_52" android:textAllCaps="false" android:backgroundTint="#303037" android:textColor="#F4F4F5" />
+</LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp" android:padding="16dp" android:background="@drawable/dashboard_card">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/profile_manage" android:textSize="19sp" android:textColor="#F4F4F5" android:fontFamily="sans-serif-medium" />
+    <Button android:id="@+id/profileSettings" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_21" android:textAllCaps="false" android:backgroundTint="#303037" android:textColor="#F4F4F5" />
+    <Button android:id="@+id/btnDeleteProfile" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_41" android:textAllCaps="false" android:backgroundTint="#303037" android:textColor="#F4F4F5" />
+</LinearLayout>
+</LinearLayout>

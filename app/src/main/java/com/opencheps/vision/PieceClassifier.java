@@ -40,7 +40,8 @@ public class PieceClassifier {
     public synchronized char[][] bootstrapDuolingo(Bitmap bmp, BoardDetector.Board board, Side side) {
         if (!board.duolingo) return null;
         char[][] grid = DuolingoVision.classify(bmp, board);
-        if (!FenBuilder.validate(side == Side.BLACK ? FenBuilder.flip(grid) : grid).ok) return null;
+        if (side == null) side = BoardOrientation.bottomSide(grid);
+        if (side == null || !FenBuilder.validate(side == Side.BLACK ? FenBuilder.flip(grid) : grid).ok) return null;
         bootstrapSide = side;
         duolingoMode = true;
         trained = true;
@@ -96,6 +97,7 @@ public class PieceClassifier {
         if (topN == 0 || botN == 0) return false;
         float topAvg = topLumSum / topN;
         float botAvg = botLumSum / botN;
+        if (Math.abs(botAvg - topAvg) < 0.035f) return false;
         Side side = botAvg > topAvg ? Side.WHITE : Side.BLACK;
 
         char[] map = side == Side.WHITE ? START_WHITE_POV : flipLabels(START_WHITE_POV);

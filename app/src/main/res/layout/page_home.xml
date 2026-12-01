@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/pageHome" >
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_0" android:textSize="32sp" android:textColor="#F4F4F5" android:fontFamily="sans-serif-medium" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/greeting"  android:text="@string/ui_1" android:textSize="16sp" android:textColor="#B0B0B9" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/dashboard_hero" android:padding="20dp" android:layout_marginTop="20dp">
+    <ImageView android:layout_width="80dp" android:layout_height="80dp" android:src="@drawable/brand_knight" android:contentDescription="@string/app_name" android:layout_gravity="center_horizontal" android:importantForAccessibility="no" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/status"  android:text="@string/ui_2" android:textSize="22sp" android:textColor="#F4F4F5" android:fontFamily="sans-serif-medium" android:gravity="center" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_instruction" android:textSize="14sp" android:textColor="#B0B0B9" android:gravity="center" />
+    <Button android:id="@+id/btnStart" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_3" android:textAllCaps="false" android:backgroundTint="#F4F4F5" android:textColor="#101012" />
+    <Button android:id="@+id/btnStop" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_4" android:textAllCaps="false" android:backgroundTint="#303037" android:textColor="#F4F4F5" />
+</LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp" android:padding="16dp" android:background="@drawable/dashboard_card">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_quick" android:textSize="19sp" android:textColor="#F4F4F5" android:fontFamily="sans-serif-medium" />
+    <Button android:id="@+id/homeAnalysis" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_6" android:textAllCaps="false" android:backgroundTint="#303037" android:textColor="#F4F4F5" />
+    <Button android:id="@+id/homeSettings" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_21" android:textAllCaps="false" android:backgroundTint="#303037" android:textColor="#F4F4F5" />
+</LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_5" android:textSize="13sp" android:textColor="#B0B0B9" />
+</LinearLayout>

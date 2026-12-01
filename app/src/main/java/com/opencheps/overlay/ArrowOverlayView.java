@@ -52,7 +52,7 @@ public class ArrowOverlayView extends View {
         float radius=unit*.10f;
         paint.setStyle(Paint.Style.STROKE);
         // Keep the bright outline on the cell edge, away from the piece classifier's central crop.
-        int rgb = prefs.getInt(Prefs.KEY_HIGHLIGHT_COLOR, Prefs.HIGHLIGHT_COLOR_DEFAULT) & 0xFFFFFF;
+        int rgb = Prefs.highlightColor(getContext()) & 0xFFFFFF;
         float weight = prefs.getInt(Prefs.KEY_HIGHLIGHT_WEIGHT, Prefs.HIGHLIGHT_WEIGHT_DEFAULT) / 100f;
         paint.setColor(rgb | (target ? 0x30000000 : 0x20000000));
         paint.setStrokeWidth(unit * .055f * weight);
@@ -66,7 +66,7 @@ public class ArrowOverlayView extends View {
     }
     @Override protected synchronized void onDraw(Canvas c) {
         super.onDraw(c);
-        if(best==null || bounds==null) return;
+        if (best == null || bounds == null || !prefs.getBoolean(Prefs.KEY_SHOW_HIGHLIGHTS, true)) return;
         int[] location=new int[2]; getLocationOnScreen(location);
         c.save(); c.translate(-location[0],-location[1]);
         float w=bounds.width()/8f,h=bounds.height()/8f;

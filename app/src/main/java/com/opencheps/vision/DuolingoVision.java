@@ -89,10 +89,11 @@ public final class DuolingoVision {
                 int y1=Math.max(y0+1,board.top+(int)((r+.04+(yy+1)*.92/12)*cell));
                 double acc=0; int count=0;
                 for(int y=y0;y<Math.min(h,y1);y++) for(int x=x0;x<Math.min(w,x1);x++) {
-                    int pixel=px[y*w+x];
-                    int red=(pixel>>16)&255,green=(pixel>>8)&255,blue=pixel&255;
-                    if(green>red+35&&green>blue+25)continue; // Ignore emerald overlay outline.
-                    acc+=lum(pixel); count++;
+                    // A narrow border can contain the app’s own square highlight.
+                    double edgeX = (x + .5 - board.left) / cell - c;
+                    double edgeY = (y + .5 - board.top) / cell - r;
+                    if (Math.min(Math.min(edgeX, 1 - edgeX), Math.min(edgeY, 1 - edgeY)) < .07) continue;
+                    acc += lum(px[y*w+x]); count++;
                 }
                 int v=Math.max(0,Math.min(15,(int)Math.round(((count==0?bg:acc/count)-bg)/9)));
                 feature[n++]=v; if(v>=2) occupied++;

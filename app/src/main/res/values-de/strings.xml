@@ -82,4 +82,25 @@
     <string name="live_other_turn">Gegner am Zug</string>
     <string name="live_stop">Stoppen</string>
     <string name="overlay_color_title">Farbe der Feldmarkierung</string>
+    <string name="home_instruction">Öffne ein Brett in der Startstellung, damit OpenCheps deine Spielfarbe erkennt.</string>
+    <string name="home_quick">Schnellzugriff</string>
+    <string name="analysis_subtitle">Deine aktuelle Sitzung und Aktivität auf diesem Gerät.</string>
+    <string name="analysis_session">Aktuelle Sitzung</string>
+    <string name="analysis_stats">Lokale Aktivität</string>
+    <string name="analysis_engine">Engine</string>
+    <string name="posts_drafts">Entwürfe</string>
+    <string name="profile_manage">Profil verwalten</string>
+    <string name="settings_subtitle">Richte die Bretterkennung ein und wähle, was während der Analyse erscheint.</string>
+    <string name="settings_play">Spieler und Engine</string>
+    <string name="settings_phone">Sprache und Berechtigungen</string>
+    <string name="settings_data">Daten und Zurücksetzen</string>
+    <string name="settings_about">Über OpenCheps</string>
+    <string name="settings_overlay_tab">Overlay</string>
+    <string name="settings_panel">Panel-Elemente</string>
+    <string name="settings_panel_timing">Die Sichtbarkeit der Bedienelemente ändert sich ab der nächsten Sitzung.</string>
+    <string name="settings_appearance">Größe und Aussehen</string>
+    <string name="settings_board">Brettmarkierungen</string>
+    <string name="settings_show_highlights">Brettmarkierungen anzeigen</string>
+    <string name="side_auto">Auto</string>
+    <string name="side_help">Auto verwendet die Farbe am unteren Brettrand. Falls die Erkennung unsicher ist, zeige die Startstellung oder wähle hier eine Farbe. Änderungen gelten ab der nächsten Sitzung.</string>
 </resources>

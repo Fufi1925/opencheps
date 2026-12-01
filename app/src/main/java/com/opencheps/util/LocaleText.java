@@ -138,6 +138,8 @@ DE.put("Your move (","Dein Zug (");
 DE.put("Engine error: ","Engine-Fehler: ");
 DE.put("Board lost (","Brett verloren (");
 DE.put("Invalid: ","Ungültig: ");
+DE.put("Looking for board orientation…","Brettausrichtung wird erkannt …");
+DE.put("Show the starting position or choose a colour","Zeige die Startstellung oder wähle eine Farbe");
 DE.put("Engine ready · playing as ","Engine bereit · Spielerfarbe ");
 DE.put("Starting as ","Starte als ");
 DE.put("Now playing ","Spielerfarbe ");
