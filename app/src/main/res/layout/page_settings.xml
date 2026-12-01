@@ -23,6 +23,19 @@
 </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp" android:padding="16dp" android:background="@drawable/dashboard_card">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_data" android:textSize="19sp" android:textColor="#F4F4F5" android:fontFamily="sans-serif-medium" />
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/switchStreamPrivacy"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="@string/stream_privacy"
+        android:textColor="#F4F4F5" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/stream_privacy_description"
+        android:textColor="#B0B0B9"
+        android:textSize="14sp" />
     <androidx.appcompat.widget.SwitchCompat android:id="@+id/switchStats" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/ui_39" android:textColor="#F4F4F5" />
     <Button android:id="@+id/btnResetStats" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_40" android:textAllCaps="false" android:backgroundTint="#303037" android:textColor="#F4F4F5" />
     <Button android:id="@+id/btnResetSettings" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:layout_marginTop="6dp" android:text="@string/ui_42" android:textAllCaps="false" android:backgroundTint="#303037" android:textColor="#F4F4F5" />

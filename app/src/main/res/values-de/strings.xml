@@ -103,4 +103,16 @@
     <string name="settings_show_highlights">Brettmarkierungen anzeigen</string>
     <string name="side_auto">Auto</string>
     <string name="side_help">Auto verwendet die Farbe am unteren Brettrand. Falls die Erkennung unsicher ist, zeige die Startstellung oder wähle hier eine Farbe. Änderungen gelten ab der nächsten Sitzung.</string>
+    <string name="stream_privacy">Streamproof</string>
+    <string name="stream_privacy_description">Schützt OpenCheps und seine Overlays bei Android-Screenshots und Bildschirmfreigaben. Andere Apps steuern ihren Aufnahmeschutz selbst.</string>
+    <string name="stream_privacy_notification">Öffne OpenCheps für die Analysedetails.</string>
+    <string name="color_preview">Vorschau</string>
+    <string name="color_hex">Hex-Farbe, z. B. #A870FF</string>
+    <string name="color_brightness">Helligkeit</string>
+    <string name="color_apply">Farbe übernehmen</string>
+    <string name="color_invalid">Gib sechs Hex-Zeichen ein, z. B. #A870FF.</string>
+    <string name="profile_private">Auf diesem Gerät gespeichert</string>
+    <string name="profile_usage">Deine Aktivitäten</string>
+    <string name="profile_edit_name">Namen ändern</string>
+    <string name="profile_edit_image">Bild ändern</string>
 </resources>

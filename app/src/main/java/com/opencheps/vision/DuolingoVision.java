@@ -80,7 +80,7 @@ public final class DuolingoVision {
         char[][] grid=new char[8][8];
         double cell=board.side/8.0;
         for(int r=0;r<8;r++) for(int c=0;c<8;c++) {
-            int[] feature=new int[144]; int n=0,occupied=0;
+            int[] feature=new int[144]; int n=0,occupied=0,bright=0;
             int bg=((r+c)&1)==0?48:29;
             for(int yy=0;yy<12;yy++) for(int xx=0;xx<12;xx++) {
                 int x0=board.left+(int)((c+.04+xx*.92/12)*cell);
@@ -96,12 +96,19 @@ public final class DuolingoVision {
                     acc += lum(px[y*w+x]); count++;
                 }
                 int v=Math.max(0,Math.min(15,(int)Math.round(((count==0?bg:acc/count)-bg)/9)));
-                feature[n++]=v; if(v>=2) occupied++;
+                feature[n++] = v;
+                if (v >= 2) occupied++;
+                if (v >= 13) bright++;
             }
             // Small legal-move indicators and thin overlay lines are not pieces.
             if(occupied<20) {grid[r][c]='.';continue;}
             int best=Integer.MAX_VALUE;char label='.';
+            // In the dark theme white pieces have broad bright fills. Dark pieces
+            // have thin pale outlines and almost no near-white pixels.
             for(int i=0;i<PROTOTYPES.length;i++) {
+                char candidate = TEMPLATES[i].charAt(0);
+                if (bright >= 16 && Character.isLowerCase(candidate)) continue;
+                if (bright <= 2 && Character.isUpperCase(candidate)) continue;
                 int dist=0;
                 for(int j=0;j<144;j++) {int d=feature[j]-PROTOTYPES[i][j];dist+=d*d;}
                 if(dist<best) {best=dist;label=TEMPLATES[i].charAt(0);}

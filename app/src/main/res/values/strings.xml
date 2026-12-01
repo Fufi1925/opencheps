@@ -118,4 +118,16 @@
     <string name="settings_show_highlights">Show board highlights</string>
     <string name="side_auto">Auto</string>
     <string name="side_help">Auto uses the colour at the bottom of the board. If recognition is uncertain, show the starting position or choose a colour here. Changes apply from the next session.</string>
+    <string name="stream_privacy">Streamproof</string>
+    <string name="stream_privacy_description">Protects OpenCheps and its overlays in Android screenshots and screen sharing. Other apps control their own capture settings.</string>
+    <string name="stream_privacy_notification">Open OpenCheps to see analysis details.</string>
+    <string name="color_preview">Preview</string>
+    <string name="color_hex">Hex colour, for example #A870FF</string>
+    <string name="color_brightness">Brightness</string>
+    <string name="color_apply">Apply colour</string>
+    <string name="color_invalid">Use six hex digits, for example #A870FF.</string>
+    <string name="profile_private">Stored on this device</string>
+    <string name="profile_usage">Your activity</string>
+    <string name="profile_edit_name">Edit name</string>
+    <string name="profile_edit_image">Change photo</string>
 </resources>

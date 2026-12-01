@@ -29,7 +29,8 @@ public class FloatingPanel {
     private Side userSide = Side.WHITE;
     private int screenW, screenH;
     private final SharedPreferences.OnSharedPreferenceChangeListener appearanceListener = (prefs, key) -> {
-        if (Prefs.KEY_PANEL_WIDTH.equals(key) || Prefs.KEY_PANEL_OPACITY.equals(key)) applyAppearance();
+        if (Prefs.KEY_PANEL_WIDTH.equals(key) || Prefs.KEY_PANEL_OPACITY.equals(key)
+                || Prefs.KEY_STREAM_PRIVACY.equals(key)) applyAppearance();
     };
 
     public interface Listener {
@@ -140,6 +141,8 @@ public class FloatingPanel {
         int available = screenW > 0 ? screenW : ctx.getResources().getDisplayMetrics().widthPixels;
         lp.width = Math.min(available, Math.round(width * ctx.getResources().getDisplayMetrics().density));
         lp.x = Math.min(lp.x, Math.max(0, available - lp.width));
+        if (Prefs.streamPrivacy(ctx)) lp.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+        else lp.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
         root.setAlpha(prefs.getInt(Prefs.KEY_PANEL_OPACITY, Prefs.PANEL_OPACITY_DEFAULT) / 100f);
         if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
     }

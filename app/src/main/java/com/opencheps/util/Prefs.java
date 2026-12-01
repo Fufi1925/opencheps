@@ -15,6 +15,7 @@ public class Prefs {
     public static final String KEY_PROFILE = "profile_name";
     public static final String KEY_ONBOARDED="profile_onboarded", KEY_AVATAR="avatar_choice", KEY_POSTS="local_posts";
     public static final String KEY_STATUS="overlay_status", KEY_SIDE="overlay_side", KEY_SOURCE="overlay_source", KEY_TARGET="overlay_target";
+    public static final String KEY_STREAM_PRIVACY = "stream_privacy";
     public static final String KEY_SYSTEM_STATUS = "system_status_beta";
     public static final String KEY_PANEL_WIDTH = "panel_width";
     public static final String KEY_PANEL_OPACITY = "panel_opacity";
@@ -52,9 +53,12 @@ public class Prefs {
         get(c).edit().putString(KEY_USER_SIDE, side).apply();
     }
 
+    public static boolean streamPrivacy(Context c) {
+        return get(c).getBoolean(KEY_STREAM_PRIVACY, false);
+    }
+
     public static int highlightColor(Context c) {
-        int color = get(c).getInt(KEY_HIGHLIGHT_COLOR, HIGHLIGHT_COLOR_DEFAULT);
-        return color == 0xFF50FF94 ? HIGHLIGHT_COLOR_DEFAULT : color;
+        return get(c).getInt(KEY_HIGHLIGHT_COLOR, HIGHLIGHT_COLOR_DEFAULT);
     }
 
     public static int thinkMs(Context c) { return get(c).getInt(KEY_THINK_MS, 1500); }

@@ -69,6 +69,7 @@ public class SetupActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = Prefs.get(this);
+        if (Prefs.streamPrivacy(this)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if (prefs.getBoolean(Prefs.KEY_SETUP, false)) {
             finishSetup();
             return;

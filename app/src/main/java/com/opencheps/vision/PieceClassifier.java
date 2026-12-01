@@ -40,12 +40,19 @@ public class PieceClassifier {
     public synchronized char[][] bootstrapDuolingo(Bitmap bmp, BoardDetector.Board board, Side side) {
         if (!board.duolingo) return null;
         char[][] grid = DuolingoVision.classify(bmp, board);
-        if (side == null) side = BoardOrientation.bottomSide(grid);
+        Side openingSide = BoardOrientation.startingSide(grid);
+        if (side != null && openingSide != null && side != openingSide) return null;
+        if (side == null) side = openingSide == null ? BoardOrientation.bottomSide(grid) : openingSide;
+        if (openingSide != null) grid = BoardOrientation.startingGrid(openingSide);
         if (side == null || !FenBuilder.validate(side == Side.BLACK ? FenBuilder.flip(grid) : grid).ok) return null;
+        acceptDuolingoOpening(side);
+        return grid;
+    }
+
+    public synchronized void acceptDuolingoOpening(Side side) {
         bootstrapSide = side;
         duolingoMode = true;
         trained = true;
-        return grid;
     }
 
     public synchronized boolean tryBootstrap(Bitmap bmp, BoardDetector.Board board) {

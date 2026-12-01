@@ -39,6 +39,7 @@ import com.opencheps.util.LocaleText;
 import com.opencheps.util.Prefs;
 import com.opencheps.util.Side;
 import com.opencheps.vision.BoardDetector;
+import com.opencheps.vision.BoardOrientation;
 import com.opencheps.vision.FenBuilder;
 import com.opencheps.vision.MoveAnalyzer;
 import com.opencheps.vision.PieceClassifier;
@@ -85,6 +86,10 @@ public class ScreenCaptureService extends Service {
     private boolean systemStatus;
     private volatile Side sessionTurn;
     private Handler notificationHandler;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener privacyListener =
+            (prefs, key) -> {
+                if (Prefs.KEY_STREAM_PRIVACY.equals(key)) scheduleNotification();
+            };
     private String lastNotificationContent = "";
     private final java.util.concurrent.atomic.AtomicBoolean notificationPending =
             new java.util.concurrent.atomic.AtomicBoolean();
@@ -103,7 +108,8 @@ public class ScreenCaptureService extends Service {
     private PositionTracker.State tracked;
     private PositionTracker.Match pendingMatch;
     private int matchFrames, unknownFrames;
-    private char[][] lastRaw;
+    private Side openingCandidate;
+    private int openingFrames;
     private final java.util.ArrayDeque<char[][]> recentFrames = new java.util.ArrayDeque<>();
 
     private volatile Side userSide;
@@ -159,6 +165,7 @@ public class ScreenCaptureService extends Service {
         }, null);
 
         running = true;
+        Prefs.get(this).registerOnSharedPreferenceChangeListener(privacyListener);
         Prefs.increment(this,Prefs.KEY_SESSIONS,1);
         workerThread = new HandlerThread("oc-worker", Thread.NORM_PRIORITY);
         workerThread.start();
@@ -275,7 +282,7 @@ public class ScreenCaptureService extends Service {
 
     private void resetGameState() {
         confirmedGrid = null;
-        tracked = null; pendingMatch = null; matchFrames = 0; unknownFrames = 0; lastRaw = null; recentFrames.clear();
+        tracked = null; pendingMatch = null; matchFrames = 0; unknownFrames = 0; openingCandidate = null; openingFrames = 0; recentFrames.clear();
         candidateGrid = null;
         candidateRepeats = 0;
         lastEngineFen = "";
@@ -322,6 +329,8 @@ public class ScreenCaptureService extends Service {
             if (board == null) {
                 clearMoveHint();
                 lostBoardCount++;
+                openingCandidate = null;
+                openingFrames = 0;
                 if (lostBoardCount < LOST_BOARD_THRESHOLD) {
                     if (lostBoardCount == 1) panelStatus("Looking for board…");
                     return;
@@ -349,7 +358,7 @@ public class ScreenCaptureService extends Service {
                 }
                 updatePlayerSide(classifier.bootstrapSide());
                 confirmedGrid = detectedGrid;
-                if (!manualTurnPending) observedStm = gridsEqual(confirmedGrid, startingGridFor(userSide)) ? Side.WHITE : null;
+                if (!manualTurnPending) observedStm = gridsEqual(confirmedGrid, BoardOrientation.startingGrid(userSide)) ? Side.WHITE : null;
                 manualTurnPending = false;
                 tracked = PositionTracker.begin(confirmedGrid, userSide, observedStm);
                 pendingMatch = null; matchFrames = 0; unknownFrames = 0; recentFrames.clear();
@@ -378,7 +387,7 @@ public class ScreenCaptureService extends Service {
                     return;
                 }
                 OverlayService.setBoardFrameColor(0x6600C853);
-                confirmedGrid = startingGridFor(userSide);
+                confirmedGrid = BoardOrientation.startingGrid(userSide);
                 observedStm = Side.WHITE;
                 candidateGrid = null;
                 candidateRepeats = 0;
@@ -502,6 +511,35 @@ public class ScreenCaptureService extends Service {
     }
 
     private void trackDuolingo(char[][] raw, BoardDetector.Board board, Bitmap bitmap) {
+        Side opening = BoardOrientation.startingSide(raw);
+        if (opening != null) {
+            char[][] start = BoardOrientation.startingGrid(opening);
+            if (opening != userSide || !gridsEqual(confirmedGrid, start)) {
+                if (opening != openingCandidate) {
+                    openingCandidate = opening;
+                    openingFrames = 0;
+                }
+                clearMoveHint();
+                if (++openingFrames < 3) {
+                    panelStatus("Checking new game…");
+                    return;
+                }
+                if (!automaticSide && opening != userSide) {
+                    panelStatus("Board shows " + opening + " — flip or change colour");
+                    return;
+                }
+                resetCalibration();
+                classifier.acceptDuolingoOpening(opening);
+                updatePlayerSide(opening);
+                confirmedGrid = start;
+                tracked = PositionTracker.begin(start, opening, Side.WHITE);
+                renderTracked(board, bitmap);
+                return;
+            }
+            raw = start;
+        }
+        openingCandidate = null;
+        openingFrames = 0;
         if (manualTurnPending) {
             if (!FenBuilder.validate(userSide == Side.BLACK ? FenBuilder.flip(raw) : raw).ok) {
                 panelStatus("Position unclear · turn not applied"); return;
@@ -515,14 +553,6 @@ public class ScreenCaptureService extends Service {
         }
         if (tracked == null) tracked = PositionTracker.begin(confirmedGrid, userSide, observedStm);
         recentFrames.addLast(raw); if(recentFrames.size()>3) recentFrames.removeFirst();
-        if (gridsEqual(raw, startingGridFor(userSide)) && !gridsEqual(confirmedGrid,raw)) {
-            if(!gridsEqual(lastRaw,raw)){lastRaw=raw;return;}
-            tracked=PositionTracker.begin(raw,userSide,Side.WHITE);
-            confirmedGrid=raw;observedStm=Side.WHITE;pendingMatch=null;matchFrames=0;unknownFrames=0;
-            recentFrames.clear();lastEngineFen="";currentArrows.clear();
-            renderTracked(board,bitmap);return;
-        }
-        lastRaw=raw;
         PositionTracker.Match m=PositionTracker.match(tracked,raw,userSide);
         if(m==null && recentFrames.size()==3) m=PositionTracker.match(tracked,majorityFrame(),userSide);
         if(m==null){
@@ -701,25 +731,6 @@ public class ScreenCaptureService extends Service {
         return true;
     }
 
-    private char[][] startingGridFor(Side userSide) {
-        char[][] base = {
-            {'r','n','b','q','k','b','n','r'},
-            {'p','p','p','p','p','p','p','p'},
-            {'.','.','.','.','.','.','.','.'},
-            {'.','.','.','.','.','.','.','.'},
-            {'.','.','.','.','.','.','.','.'},
-            {'.','.','.','.','.','.','.','.'},
-            {'P','P','P','P','P','P','P','P'},
-            {'R','N','B','Q','K','B','N','R'},
-        };
-        if (userSide == Side.BLACK) {
-            char[][] o = new char[8][8];
-            for (int r = 0; r < 8; r++) for (int f = 0; f < 8; f++) o[r][f] = base[7-r][7-f];
-            return o;
-        }
-        return base;
-    }
-
     private int plyToMate(int cp) { return cp > 0 ? 100000 - cp : -(100000 + cp); }
 
     private String formatUci(String uci) {
@@ -877,6 +888,16 @@ public class ScreenCaptureService extends Service {
 
     private void publishNotification() {
         if (!running || !systemStatus) return;
+        if (Prefs.streamPrivacy(this)) {
+            String title = localized(R.string.live_status);
+            String detail = localized(R.string.stream_privacy_notification);
+            if (!detail.equals(lastNotificationContent)) {
+                lastNotificationContent = detail;
+                getSystemService(NotificationManager.class).notify(CAPTURE_NOTIFICATION,
+                        liveNotification(title, detail, null));
+            }
+            return;
+        }
         Side turn = sessionTurn;
         String title = localized(turn == Side.WHITE ? R.string.live_white
                 : turn == Side.BLACK ? R.string.live_black : R.string.live_status);
@@ -892,6 +913,7 @@ public class ScreenCaptureService extends Service {
     }
 
     @Override public void onDestroy() {
+        Prefs.get(this).unregisterOnSharedPreferenceChangeListener(privacyListener);
         running=false; sessionStatus="Idle"; sessionMove="";
         if (notificationHandler != null) notificationHandler.removeCallbacks(publishStatus);
         if (worker != null) worker.removeCallbacksAndMessages(null);

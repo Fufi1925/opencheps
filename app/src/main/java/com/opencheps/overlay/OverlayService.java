@@ -2,6 +2,8 @@ package com.opencheps.overlay;
 
 import android.app.Service;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import com.opencheps.util.Prefs;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.os.Build;
@@ -24,6 +26,16 @@ public class OverlayService extends Service {
     private WindowManager wm;
     private ArrowOverlayView arrows;
     private FloatingPanel panel;
+    private WindowManager.LayoutParams arrowWindow;
+    private final SharedPreferences.OnSharedPreferenceChangeListener privacyListener = (prefs, key) -> {
+        if (Prefs.KEY_STREAM_PRIVACY.equals(key)) applyPrivacy();
+    };
+
+    private void applyPrivacy() {
+        if (Prefs.streamPrivacy(this)) arrowWindow.flags |= WindowManager.LayoutParams.FLAG_SECURE;
+        else arrowWindow.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
+        if (arrows.isAttachedToWindow()) wm.updateViewLayout(arrows, arrowWindow);
+    }
 
     @Nullable @Override public IBinder onBind(Intent i) { return null; }
 
@@ -53,6 +65,9 @@ public class OverlayService extends Service {
                     .getMaximumObscuringOpacityForTouch();
         }
 
+        arrowWindow = lp;
+        applyPrivacy();
+        Prefs.get(this).registerOnSharedPreferenceChangeListener(privacyListener);
         try { wm.addView(arrows, lp); }
         catch (Exception e) { Log.e(TAG, "addView arrows failed", e); }
 
@@ -67,6 +82,7 @@ public class OverlayService extends Service {
     }
 
     @Override public void onDestroy() {
+        Prefs.get(this).unregisterOnSharedPreferenceChangeListener(privacyListener);
         try { if (arrows != null) wm.removeView(arrows); } catch (Exception ignored) {}
         if (panel != null) panel.detach();
         instance = null;
