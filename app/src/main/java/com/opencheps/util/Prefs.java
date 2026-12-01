@@ -11,6 +11,8 @@ public class Prefs {
     public  static final String KEY_MULTIPV   = "multipv";
 
     public static final String KEY_PROFILE = "profile_name";
+    public static final String KEY_ONBOARDED="profile_onboarded", KEY_AVATAR="avatar_choice", KEY_POSTS="local_posts";
+    public static final String KEY_STATUS="overlay_status", KEY_SIDE="overlay_side", KEY_SOURCE="overlay_source", KEY_TARGET="overlay_target";
     public static final String KEY_MOVE_TEXT = "show_move_text";
     public static final String KEY_TURN_CONTROLS = "show_turn_controls";
     public static final String KEY_STATS = "collect_stats";

@@ -18,9 +18,10 @@ public class ArrowOverlayView extends View {
         }
     }
     private Arrow best;
+    private final boolean showSource,showTarget;
     private Rect bounds;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    public ArrowOverlayView(Context context) { super(context); }
+    public ArrowOverlayView(Context context) { super(context); showSource=com.opencheps.util.Prefs.get(context).getBoolean(com.opencheps.util.Prefs.KEY_SOURCE,true); showTarget=com.opencheps.util.Prefs.get(context).getBoolean(com.opencheps.util.Prefs.KEY_TARGET,true); }
     public synchronized void setArrows(List<Arrow> arrows) {
         best = arrows == null || arrows.isEmpty() ? null : arrows.get(0);
         postInvalidate();
@@ -52,8 +53,8 @@ public class ArrowOverlayView extends View {
         int[] location=new int[2]; getLocationOnScreen(location);
         c.save(); c.translate(-location[0],-location[1]);
         float w=bounds.width()/8f,h=bounds.height()/8f;
-        glow(c,best.sx,best.sy,w,h,false);
-        glow(c,best.ex,best.ey,w,h,true);
+        if(showSource) glow(c,best.sx,best.sy,w,h,false);
+        if(showTarget) glow(c,best.ex,best.ey,w,h,true);
         c.restore();
     }
 }

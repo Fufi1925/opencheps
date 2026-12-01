@@ -69,6 +69,8 @@ public class FloatingPanel {
         recalBtn.setOnClickListener(v -> {
             if (listener != null) listener.onRecalibrate();
         });
+        statusTv.setVisibility(Prefs.get(ctx).getBoolean(Prefs.KEY_STATUS,true)?View.VISIBLE:View.GONE);
+        ((View)sideWhiteTv.getParent()).setVisibility(Prefs.get(ctx).getBoolean(Prefs.KEY_SIDE,true)?View.VISIBLE:View.GONE);
         boolean turns=Prefs.get(ctx).getBoolean(Prefs.KEY_TURN_CONTROLS,true);
         root.findViewById(R.id.turnMine).setVisibility(turns?View.VISIBLE:View.GONE);
         root.findViewById(R.id.turnOther).setVisibility(turns?View.VISIBLE:View.GONE);
