@@ -27,14 +27,51 @@ public class OverlayService extends Service {
     private ArrowOverlayView arrows;
     private FloatingPanel panel;
     private WindowManager.LayoutParams arrowWindow;
+    private SecureBoardHighlights secureHighlights;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean normalAttached;
+    private volatile boolean privateMode;
+    private volatile ArrowOverlayView.Arrow move;
+    private volatile Rect boardBounds;
+    private final Runnable renderSecure = () -> {
+        if (instance != this || !privateMode) return;
+        try {
+            secureHighlights.update(move, boardBounds);
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Cannot display protected board highlights", error);
+            secureHighlights.clear();
+        }
+    };
     private final SharedPreferences.OnSharedPreferenceChangeListener privacyListener = (prefs, key) -> {
         if (Prefs.KEY_STREAM_PRIVACY.equals(key)) applyPrivacy();
+        else scheduleSecureRender();
     };
 
+    private void scheduleSecureRender() {
+        if (!privateMode) return;
+        main.removeCallbacks(renderSecure);
+        main.post(renderSecure);
+    }
+
     private void applyPrivacy() {
-        if (Prefs.streamPrivacy(this)) arrowWindow.flags |= WindowManager.LayoutParams.FLAG_SECURE;
-        else arrowWindow.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
-        if (arrows.isAttachedToWindow()) wm.updateViewLayout(arrows, arrowWindow);
+        privateMode = Prefs.streamPrivacy(this);
+        if (privateMode) {
+            if (normalAttached) {
+                wm.removeViewImmediate(arrows);
+                normalAttached = false;
+            }
+            scheduleSecureRender();
+        } else {
+            secureHighlights.clear();
+            if (!normalAttached) {
+                try {
+                    wm.addView(arrows, arrowWindow);
+                    normalAttached = true;
+                } catch (RuntimeException error) {
+                    Log.e(TAG, "addView arrows failed", error);
+                }
+            }
+        }
     }
 
     @Nullable @Override public IBinder onBind(Intent i) { return null; }
@@ -66,11 +103,9 @@ public class OverlayService extends Service {
         }
 
         arrowWindow = lp;
+        secureHighlights = new SecureBoardHighlights(this, wm, lp.alpha);
         applyPrivacy();
         Prefs.get(this).registerOnSharedPreferenceChangeListener(privacyListener);
-        try { wm.addView(arrows, lp); }
-        catch (Exception e) { Log.e(TAG, "addView arrows failed", e); }
-
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -83,7 +118,9 @@ public class OverlayService extends Service {
 
     @Override public void onDestroy() {
         Prefs.get(this).unregisterOnSharedPreferenceChangeListener(privacyListener);
-        try { if (arrows != null) wm.removeView(arrows); } catch (Exception ignored) {}
+        main.removeCallbacks(renderSecure);
+        secureHighlights.clear();
+        if (normalAttached) wm.removeViewImmediate(arrows);
         if (panel != null) panel.detach();
         instance = null;
         super.onDestroy();
@@ -94,9 +131,13 @@ public class OverlayService extends Service {
     }
 
     public static void pushArrows(List<ArrowOverlayView.Arrow> a, Rect bounds) {
-        if (instance == null) return;
-        instance.arrows.setBoardBounds(bounds);
-        instance.arrows.setArrows(a);
+        OverlayService service = instance;
+        if (service == null) return;
+        service.arrows.setBoardBounds(bounds);
+        service.arrows.setArrows(a);
+        service.boardBounds = bounds == null ? null : new Rect(bounds);
+        service.move = a == null || a.isEmpty() ? null : a.get(0);
+        service.scheduleSecureRender();
     }
 
     public static void setBoardBounds(Rect bounds) {
@@ -108,10 +149,19 @@ public class OverlayService extends Service {
     }
 
     public static void clearArrowsOnly() {
-        if (instance != null) instance.arrows.clearArrowsOnly();
+        OverlayService service = instance;
+        if (service == null) return;
+        service.arrows.clearArrowsOnly();
+        service.move = null;
+        service.scheduleSecureRender();
     }
 
     public static void clearAll() {
-        if (instance != null) instance.arrows.clearAll();
+        OverlayService service = instance;
+        if (service == null) return;
+        service.arrows.clearAll();
+        service.move = null;
+        service.boardBounds = null;
+        service.scheduleSecureRender();
     }
 }
