@@ -830,25 +830,22 @@ public class ScreenCaptureService extends Service {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent open = PendingIntent.getActivity(this, 7, openAnalysis,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder builder = new Notification.Builder(this, LIVE_CHANNEL)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, LIVE_CHANNEL)
                 .setContentTitle(title)
                 .setContentText(detail)
-                .setStyle(new Notification.BigTextStyle().bigText(detail))
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(detail))
                 .setContentIntent(open)
                 .setSmallIcon(R.drawable.ic_notification_knight)
-                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .setOngoing(true)
-                .addAction(new Notification.Action.Builder(null, localized(R.string.live_my_turn),
-                        serviceAction(ACTION_MY_TURN, 2)).build())
-                .addAction(new Notification.Action.Builder(null, localized(R.string.live_other_turn),
-                        serviceAction(ACTION_OTHER_TURN, 3)).build())
-                .addAction(new Notification.Action.Builder(null, localized(R.string.live_stop),
-                        serviceAction(ACTION_STOP, 1)).build());
+                .addAction(0, localized(R.string.live_my_turn), serviceAction(ACTION_MY_TURN, 2))
+                .addAction(0, localized(R.string.live_other_turn), serviceAction(ACTION_OTHER_TURN, 3))
+                .addAction(0, localized(R.string.live_stop), serviceAction(ACTION_STOP, 1));
         if (Build.VERSION.SDK_INT >= 36) {
             builder.setRequestPromotedOngoing(true);
-            if (chip != null) builder.setShortCriticalText(chip);
+            builder.setShortCriticalText(chip);
         }
         return builder.build();
     }
